@@ -172,7 +172,15 @@ function bytes(value?: number): string {
   return gb > 1024 ? (gb / 1024).toFixed(1) + " TB" : gb.toFixed(1) + " GB";
 }
 
+function stopMusicPlayer() {
+  if (!player) return;
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  player = null;
+}
 function showLanguage() {
+  stopMusicPlayer();
   setLang(lang);
   app.innerHTML =
     '<main class="welcome-shell"><div class="orb orb-a"></div><div class="orb orb-b"></div>' +
@@ -189,6 +197,7 @@ function showLanguage() {
   document.querySelector("#lang-next")?.addEventListener("click", showSoundtrack);
 }
 function showSoundtrack() {
+  stopMusicPlayer();
   app.innerHTML =
     '<main class="welcome-shell"><div class="orb orb-a"></div><div class="orb orb-b"></div>' +
     '<section class="welcome-card glass"><div class="brand"><div class="mark">W</div><span>WINGLASS <small>2.0</small></span></div>' +
