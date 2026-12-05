@@ -356,7 +356,6 @@ function renderPage() {
   document.querySelector("#custom-scan")?.addEventListener("click", () => void startCustomScan());
   document.querySelector("#inspect-game")?.addEventListener("click", () => void inspectGame());
   document.querySelector("#upgrade-app")?.addEventListener("click", () => void upgradeSelectedApp());
-  if (page === "optimize") void loadGameMode();
   if (page === "home" || page === "system") void loadSystem();
   if (page === "startup") void loadStartup();
   if (page === "drivers") void loadDrivers();
