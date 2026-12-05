@@ -91,7 +91,7 @@ jobs:
           Write-Host "Installer completed; WinGlass launched the dashboard and read live Windows system data."
 
       - name: Prepare release assets
-        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish release: WinGlass 2.0.0-beta.1')
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '2.0.0-beta.1') }}
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path dist -Force | Out-Null
@@ -114,7 +114,7 @@ jobs:
           $hashes | Set-Content -Path "dist/SHA256SUMS.txt" -Encoding ASCII
 
       - name: Publish WinGlass 2.0 Beta 1 on GitHub Releases
-        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish release: WinGlass 2.0.0-beta.1')
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '2.0.0-beta.1') }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v2.0.0-beta.1
