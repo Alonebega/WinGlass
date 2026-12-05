@@ -218,7 +218,6 @@ function showSoundtrack() {
 function enterDashboard() {
   localStorage.setItem("wg-intro-complete", "yes");
   renderDashboard();
-  void loadSystem();
 }
 function nav(id: string, label: string, icon: string) {
   return '<button class="nav-item ' + (page === id ? "active" : "") + '" data-page="' + id + '"><span>' + icon + '</span>' + label + '</button>';
@@ -242,13 +241,6 @@ function renderDashboard() {
     button.addEventListener("click", () => {
       page = button.dataset.page || "home";
       renderDashboard();
-      if (page === "system") void loadSystem();
-      if (page === "startup") void loadStartup();
-      if (page === "drivers") void loadDrivers();
-      if (page === "optimize") void loadGameMode();
-  if (page === "security") void loadSecurity();
-      if (page === "cleaner") void loadCleanup();
-      if (page === "apps") void loadAppUpdates();
     });
   });
   document.querySelector("#lang-toggle")?.addEventListener("click", () => {
@@ -364,6 +356,11 @@ function renderPage() {
   document.querySelector("#custom-scan")?.addEventListener("click", () => void startCustomScan());
   document.querySelector("#inspect-game")?.addEventListener("click", () => void inspectGame());
   document.querySelector("#upgrade-app")?.addEventListener("click", () => void upgradeSelectedApp());
+  if (page === "optimize") void loadGameMode();
+  if (page === "home" || page === "system") void loadSystem();
+  if (page === "startup") void loadStartup();
+  if (page === "drivers") void loadDrivers();
+  if (page === "apps") void loadAppUpdates();
   if (page === "optimize") void loadGameMode();
   if (page === "security") void loadSecurity();
   if (page === "cleaner") void loadCleanup();
