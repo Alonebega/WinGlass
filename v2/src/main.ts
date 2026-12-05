@@ -35,7 +35,7 @@ const words = {
     graphics: "Graphics", memory: "Memory", storage: "Storage", drives: "Drives",
     free: "free", loading: "Reading system information…", updated: "Inventory updated",
     notAvailable: "Not available", startupTitle: "Startup applications",
-    startupHint: "Read-only inventory. Nothing is disabled or removed.",
+    startupHint: "Disable and restore supported current-user startup entries. System-wide entries stay read-only.", disableStartup: "Disable", restoreStartup: "Restore", disabledStartup: "Disabled by WinGlass", noDisabledStartup: "No startup entries have been disabled by WinGlass.", confirmDisableStartup: "Disable this startup entry for the current Windows user? Its exact registry value will be backed up for restore.", confirmRestoreStartup: "Restore this startup entry to the current user's Run list?",
     loadStartup: "Load startup list", noStartup: "No startup entries were returned.",
     themes: "Glass themes", themesHint: "Choose the atmosphere used across WinGlass.",
     algae: "Algae", void: "Void", obsidian: "Obsidian", emerald: "Emerald",
@@ -93,7 +93,7 @@ const words = {
     graphics: "کارت گرافیک", memory: "حافظه RAM", storage: "درایوها", drives: "درایوها",
     free: "خالی", loading: "در حال خواندن اطلاعات سیستم…", updated: "اطلاعات سیستم به‌روز شد",
     notAvailable: "در دسترس نیست", startupTitle: "برنامه‌های شروع ویندوز",
-    startupHint: "فقط فهرست‌برداری؛ هیچ موردی غیرفعال یا حذف نمی‌شود.",
+    startupHint: "ورودی‌های پشتیبانی‌شدهٔ حساب کاربر را می‌توانی غیرفعال و بعداً بازگردانی کنی؛ ورودی‌های سیستمی فقط نمایش داده می‌شوند.", disableStartup: "غیرفعال‌کردن", restoreStartup: "بازگردانی", disabledStartup: "غیرفعال‌شده توسط WinGlass", noDisabledStartup: "موردی توسط WinGlass غیرفعال نشده است.", confirmDisableStartup: "این ورودی شروع برای حساب فعلی ویندوز غیرفعال شود؟ مقدار دقیق رجیستری برای بازگردانی پشتیبان‌گیری می‌شود.", confirmRestoreStartup: "این ورودی دوباره به فهرست شروع حساب فعلی اضافه شود؟",
     loadStartup: "دریافت فهرست برنامه‌ها", noStartup: "موردی از برنامه‌های شروع دریافت نشد.",
     themes: "تم‌های شیشه‌ای", themesHint: "حال‌وهوای دلخواه WinGlass را انتخاب کن.",
     algae: "جلبک", void: "وید", obsidian: "آبسیدین", emerald: "زمردی",
@@ -446,17 +446,61 @@ async function loadStartup() {
   const host = document.querySelector<HTMLElement>("#startup-list");
   if (host) host.textContent = tr("loading");
   try {
-    const result = await invoke<StartupItem[] | StartupItem | null>("get_startup_items");
-    const items = Array.isArray(result) ? result : result ? [result] : [];
+    const result = await invoke<any>("get_startup_items");
+    const items = Array.isArray(result?.active) ? result.active : [];
+    const disabled = Array.isArray(result?.disabled) ? result.disabled : [];
     if (!host) return;
-    host.innerHTML = items.length ? items.map((item) =>
+    const activeHtml = items.length ? items.map((item: any) =>
       '<article class="startup-row"><div class="startup-icon">↗</div><div><b>' +
       htmlEscape(item.Name || "Unknown") + '</b><p>' + htmlEscape(item.Command || "") +
       '</p><small>' + htmlEscape(item.Location || "") + ' · ' + htmlEscape(item.User || "") +
-      '</small></div><span class="read-tag">' + tr("readOnly") + '</span></article>'
+      '</small></div>' + (item.Manageable
+        ? '<button class="secondary" data-disable-startup="' + htmlEscape(item.Name || "") + '">' + tr("disableStartup") + '</button>'
+        : '<span class="read-tag">' + tr("readOnly") + '</span>') + '</article>'
     ).join("") : tr("noStartup");
+    const disabledHtml = disabled.length ? disabled.map((item: any) =>
+      '<article class="startup-row"><div class="startup-icon">↶</div><div><b>' +
+      htmlEscape(item.name || "Unknown") + '</b><p>' + htmlEscape(item.value || "") +
+      '</p><small>' + htmlEscape(item.kind || "") + ' · ' + htmlEscape(item.savedAt || "") +
+      '</small></div><button class="secondary" data-restore-startup="' + htmlEscape(item.name || "") + '">' +
+      tr("restoreStartup") + '</button></article>'
+    ).join("") : '<p>' + tr("noDisabledStartup") + '</p>';
+    host.innerHTML = '<div class="section-title"><h3>' + tr("startupTitle") + '</h3><span>' +
+      items.length + '</span></div>' + activeHtml + '<div class="settings-divider"></div>' +
+      '<div class="section-title"><h3>' + tr("disabledStartup") + '</h3><span>' + disabled.length +
+      '</span></div>' + disabledHtml;
+    host.querySelectorAll<HTMLButtonElement>("[data-disable-startup]").forEach((button) => {
+      button.addEventListener("click", () => void disableStartupItem(button.dataset.disableStartup || ""));
+    });
+    host.querySelectorAll<HTMLButtonElement>("[data-restore-startup]").forEach((button) => {
+      button.addEventListener("click", () => void restoreStartupItem(button.dataset.restoreStartup || ""));
+    });
   } catch (error) {
     if (host) host.textContent = tr("failed") + ": " + String(error);
+  }
+}
+async function disableStartupItem(name: string) {
+  if (!name || !window.confirm(tr("confirmDisableStartup"))) return;
+  const host = document.querySelector<HTMLElement>("#startup-list");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("disable_startup_item", { name, confirmed: true });
+    if (host) host.textContent = String(result?.message || tr("result"));
+    await loadStartup();
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function restoreStartupItem(name: string) {
+  if (!name || !window.confirm(tr("confirmRestoreStartup"))) return;
+  const host = document.querySelector<HTMLElement>("#startup-list");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("restore_startup_item", { name, confirmed: true });
+    if (host) host.textContent = String(result?.message || tr("result"));
+    await loadStartup();
+  } catch (error) {
+    if (host) host.textContent = String(error);
   }
 }
 setTheme(theme);
