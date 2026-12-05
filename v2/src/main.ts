@@ -136,12 +136,14 @@ function showSoundtrack() {
     '<div class="welcome-copy"><div class="eyebrow">A PERSONAL TOUCH</div><h1>' + tr("atmosphere") +
     '</h1><p>' + tr("musicHint") + '</p><label class="file-drop" for="audio-file"><span class="music-icon">♫</span><strong>' +
     tr("chooseTrack") + '</strong><small id="audio-name">' + htmlEscape(audioName || tr("noTrack")) + '</small></label>' +
-    '<input id="audio-file" class="hidden" type="file" accept="audio/*" /><audio id="audio-player" controls class="audio-control"></audio>' +
+    '<input id="audio-file" class="hidden" type="file" accept="audio/*" /><div id="audio-status" class="audio-status">t("noTrack")</div>' +
     '<div class="sound-actions"><button class="secondary" id="music-preview">' + tr("play") + '</button><button class="text-button" id="skip">' +
     tr("skip") + '</button></div><button class="primary wide" id="enter">' + tr("enter") + ' <span>→</span></button></div>' +
     '<footer>YOUR DEVICE. YOUR MUSIC. <span>02 / 02</span></footer></section></main>';
-  player = document.querySelector<HTMLAudioElement>("#audio-player");
-  if (player && audioUrl) player.src = audioUrl;
+  player = new Audio();
+  player.loop = true;
+  player.volume = 0.48;
+  if (audioUrl) player.src = audioUrl;
   document.querySelector<HTMLInputElement>("#audio-file")?.addEventListener("change", (event) => {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
@@ -160,7 +162,6 @@ function showSoundtrack() {
   document.querySelector("#enter")?.addEventListener("click", enterDashboard);
 }
 function enterDashboard() {
-  if (player && !player.paused) player.pause();
   localStorage.setItem("wg-intro-complete", "yes");
   renderDashboard();
   void loadSystem();
