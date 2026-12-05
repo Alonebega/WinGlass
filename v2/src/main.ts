@@ -42,7 +42,12 @@ const words = {
     blood: "Blood Red", language: "Language", resetIntro: "Show welcome screen again",
     reset: "Show intro", notReady: "This feature is being built for the next milestone.",
     drivers: "Drivers", apps: "App updates", defender: "Microsoft Defender",
-    volume: "Music volume", browseFile: "Browse file", browseFolder: "Browse folder", chooseGameFolder: "Choose game folder", gameMode: "Windows Game Mode", gameModeHint: "Turns on the Windows Game Mode preference for this user. It does not guarantee a higher frame rate.",
+    volume: "Music volume", browseFile: "Browse file", browseFolder: "Browse folder", chooseGameFolder: "Choose game folder",
+    windowsAppearance: "Windows appearance", windowsAppearanceHint: "Apply Windows dark mode and transparency for the current user. Previous values are saved for undo.",
+    applyAppearance: "Apply dark mode + transparency", restoreAppearance: "Restore previous appearance",
+    confirmAppearance: "Apply dark mode and transparency to Windows? The current values will be saved first.",
+    confirmRestoreAppearance: "Restore the Windows appearance values saved before this change?", darkMode: "Dark mode", transparency: "Transparency",
+    gameMode: "Windows Game Mode", gameModeHint: "Turns on the Windows Game Mode preference for this user. It does not guarantee a higher frame rate.",
     enableGameMode: "Enable Game Mode", restoreGameMode: "Undo / restore previous value", gameModeStatus: "Current Game Mode setting",
     confirmEnableGameMode: "Enable Windows Game Mode? WinGlass will save the previous value so you can undo it.",
     confirmRestoreGameMode: "Restore the Game Mode value saved before WinGlass changed it?",
@@ -95,7 +100,12 @@ const words = {
     blood: "قرمز خونین", language: "زبان", resetIntro: "نمایش دوباره صفحه شروع",
     reset: "بازگشت به شروع", notReady: "این بخش در مرحله بعدی توسعه فعال می‌شود.",
     drivers: "درایورها", apps: "به‌روزرسانی برنامه‌ها", defender: "مایکروسافت دیفندر",
-    volume: "صدای موسیقی", browseFile: "انتخاب فایل", browseFolder: "انتخاب پوشه", chooseGameFolder: "انتخاب پوشه بازی", gameMode: "حالت بازی ویندوز", gameModeHint: "تنظیم رسمی Game Mode ویندوز را برای همین کاربر فعال می‌کند؛ افزایش FPS را تضمین نمی‌کند.",
+    volume: "صدای موسیقی", browseFile: "انتخاب فایل", browseFolder: "انتخاب پوشه", chooseGameFolder: "انتخاب پوشه بازی",
+    windowsAppearance: "ظاهر ویندوز", windowsAppearanceHint: "حالت تاریک و جلوه‌های شفافیت ویندوز را برای همین کاربر فعال می‌کند؛ مقادیر قبلی برای بازگشت ذخیره می‌شوند.",
+    applyAppearance: "اعمال حالت تاریک و شفافیت", restoreAppearance: "بازگردانی ظاهر قبلی",
+    confirmAppearance: "حالت تاریک و شفافیت ویندوز اعمال شود؟ اول مقادیر فعلی ذخیره می‌شوند.",
+    confirmRestoreAppearance: "مقادیر ظاهری ویندوز که قبل از این تغییر ذخیره شدند، بازگردانده شوند؟", darkMode: "حالت تاریک", transparency: "شفافیت",
+    gameMode: "حالت بازی ویندوز", gameModeHint: "تنظیم رسمی Game Mode ویندوز را برای همین کاربر فعال می‌کند؛ افزایش FPS را تضمین نمی‌کند.",
     enableGameMode: "فعال‌کردن Game Mode", restoreGameMode: "لغو و بازگرداندن مقدار قبلی", gameModeStatus: "وضعیت فعلی Game Mode",
     confirmEnableGameMode: "حالت بازی ویندوز فعال شود؟ مقدار قبلی ذخیره می‌شود تا بتوانی برگردانی.",
     confirmRestoreGameMode: "مقدار Game Mode که قبل از تغییر ذخیره شده بود بازگردانده شود؟",
@@ -334,7 +344,12 @@ function renderPage() {
     host.innerHTML = heading + '</div><div class="theme-grid">' +
       themeCard("algae", tr("algae"), "Seaweed green") + themeCard("void", tr("void"), "Deep violet") +
       themeCard("obsidian", tr("obsidian"), "Glass charcoal") + themeCard("emerald", tr("emerald"), "Forest green") +
-      themeCard("blood", tr("blood"), "Crimson red") + '</div><div class="glass panel settings-panel"><div><h3>' +
+      themeCard("blood", tr("blood"), "Crimson red") + '</div><div class="glass panel feature-panel windows-appearance"><h2>' +
+      tr("windowsAppearance") + '</h2><p>' + tr("windowsAppearanceHint") + '</p><div id="windows-appearance-status" class="status-block">' +
+      tr("loading") + '</div><div class="action-row"><button class="primary" id="apply-windows-appearance">' +
+      tr("applyAppearance") + '</button><button class="secondary" id="restore-windows-appearance">' +
+      tr("restoreAppearance") + '</button></div><pre id="windows-appearance-result" class="output-block"></pre></div>' +
+      '<div class="glass panel settings-panel"><div><h3>' +
       tr("language") + '</h3><p>' + tr("hint") + '</p></div><button class="secondary" id="language-setting">' +
       (lang === "fa" ? "English" : "فارسی") + '</button><div class="settings-divider"></div><div><h3>' +
       tr("resetIntro") + '</h3><p>First-run welcome experience</p></div><button class="secondary" id="reset-intro">' +
@@ -363,6 +378,8 @@ function renderPage() {
   document.querySelector("#custom-scan")?.addEventListener("click", () => void startCustomScan());
   document.querySelector("#inspect-game")?.addEventListener("click", () => void inspectGame());
   document.querySelector("#upgrade-app")?.addEventListener("click", () => void upgradeSelectedApp());
+  document.querySelector("#apply-windows-appearance")?.addEventListener("click", () => void applyWindowsAppearance());
+  document.querySelector("#restore-windows-appearance")?.addEventListener("click", () => void restoreWindowsAppearance());
   if (page === "home" || page === "system") void loadSystem();
   if (page === "startup") void loadStartup();
   if (page === "drivers") void loadDrivers();
@@ -370,6 +387,7 @@ function renderPage() {
   if (page === "optimize") void loadGameMode();
   if (page === "security") void loadSecurity();
   if (page === "cleaner") void loadCleanup();
+  if (page === "settings") void loadWindowsAppearance();
 }
 async function loadSystem() {
   const status = document.querySelector<HTMLElement>("#report-status");
@@ -655,5 +673,50 @@ async function chooseGameFolder() {
     }
   } catch (error) {
     window.alert(String(error));
+  }
+}
+
+
+async function loadWindowsAppearance() {
+  const host = document.querySelector<HTMLElement>("#windows-appearance-status");
+  if (host) host.textContent = tr("loading");
+  try {
+    const status = await invoke<any>("get_windows_appearance_status");
+    if (host) {
+      host.innerHTML = '<div class="status-pair"><span>' + tr("darkMode") + '</span><strong>' +
+        (status.darkMode === null ? tr("statusUnknown") : status.darkMode ? tr("active") : tr("inactive")) +
+        '</strong></div><div class="status-pair"><span>' + tr("transparency") + '</span><strong>' +
+        (status.transparency === null ? tr("statusUnknown") : status.transparency ? tr("active") : tr("inactive")) +
+        '</strong></div><div class="status-pair"><span>Saved undo point</span><strong>' +
+        (status.backupAvailable ? tr("active") : tr("inactive")) + '</strong></div>';
+    }
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function applyWindowsAppearance() {
+  if (!window.confirm(tr("confirmAppearance"))) return;
+  const host = document.querySelector<HTMLElement>("#windows-appearance-result");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("apply_windows_appearance", {
+      darkMode: true, transparency: true, confirmed: true
+    });
+    if (host) host.textContent = String(result?.message || tr("result"));
+    await loadWindowsAppearance();
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function restoreWindowsAppearance() {
+  if (!window.confirm(tr("confirmRestoreAppearance"))) return;
+  const host = document.querySelector<HTMLElement>("#windows-appearance-result");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("restore_windows_appearance", { confirmed: true });
+    if (host) host.textContent = String(result?.message || tr("result"));
+    await loadWindowsAppearance();
+  } catch (error) {
+    if (host) host.textContent = String(error);
   }
 }
