@@ -36,25 +36,7 @@ jobs:
       - name: Generate application icon
         shell: pwsh
         working-directory: v2
-        run: |
-          New-Item -ItemType Directory -Force src-tauri/icons | Out-Null
-          Add-Type -AssemblyName System.Drawing
-          $bitmap = [System.Drawing.Bitmap]::new(256, 256)
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-          $graphics.Clear([System.Drawing.Color]::FromArgb(10, 20, 25))
-          $accent = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(112, 215, 180))
-          $font = [System.Drawing.Font]::new("Segoe UI", 132, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-          $format = [System.Drawing.StringFormat]::new()
-          $format.Alignment = [System.Drawing.StringAlignment]::Center
-          $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-          $bounds = [System.Drawing.RectangleF]::new(0, 0, 256, 256)
-          $graphics.DrawString("W", $font, $accent, $bounds, $format)
-          $handle = $bitmap.GetHicon()
-          $icon = [System.Drawing.Icon]::FromHandle($handle)
-          $stream = [System.IO.File]::Create("src-tauri/icons/icon.ico")
-          try { $icon.Save($stream) } finally { $stream.Dispose(); $icon.Dispose(); $font.Dispose(); $accent.Dispose(); $format.Dispose(); $graphics.Dispose(); $bitmap.Dispose() }
-          if (-not (Test-Path src-tauri/icons/icon.ico)) { throw "Windows icon was not generated" }
+        run: ./scripts/generate-icon.ps1
       - name: Build Windows installer
         working-directory: v2
         run: npm run tauri build
