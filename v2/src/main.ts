@@ -414,3 +414,157 @@ if (localStorage.getItem("wg-intro-complete") === "yes") {
 } else {
   showLanguage();
 }
+
+
+async function loadSecurity() {
+  const host = document.querySelector<HTMLElement>("#defender-status");
+  if (host) host.textContent = tr("loading");
+  try {
+    const status = await invoke<any>("get_defender_status");
+    if (!host) return;
+    if (!status || !status.available) {
+      host.textContent = status?.error || tr("defenderUnavailable");
+      return;
+    }
+    host.innerHTML =
+      '<div class="status-pair"><span>' + tr("antivirus") + '</span><strong>' +
+      (status.antivirusEnabled ? tr("active") : tr("inactive")) + '</strong></div>' +
+      '<div class="status-pair"><span>' + tr("realtime") + '</span><strong>' +
+      (status.realTimeProtection ? tr("active") : tr("inactive")) + '</strong></div>' +
+      '<div class="status-pair"><span>Signature age</span><strong>' +
+      htmlEscape(String(status.signatureAgeDays ?? "—")) + ' days</strong></div>';
+  } catch (error) {
+    if (host) host.textContent = tr("defenderUnavailable") + " " + String(error);
+  }
+}
+async function startQuickScan() {
+  if (!window.confirm(tr("confirmScan"))) return;
+  const host = document.querySelector<HTMLElement>("#security-result");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("run_defender_quick_scan", { confirmed: true });
+    if (host) host.textContent = String(result?.message || tr("result"));
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function startCustomScan() {
+  const path = document.querySelector<HTMLInputElement>("#scan-path")?.value.trim();
+  if (!path) {
+    window.alert(tr("pathPlaceholder"));
+    return;
+  }
+  if (!window.confirm(tr("confirmScan"))) return;
+  const host = document.querySelector<HTMLElement>("#security-result");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("run_defender_custom_scan", { path, confirmed: true });
+    if (host) host.textContent = String(result?.message || tr("result"));
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function loadCleanup() {
+  const host = document.querySelector<HTMLElement>("#cleanup-list");
+  if (!host) return;
+  host.innerHTML = '<div class="glass panel">' + tr("loading") + '</div>';
+  try {
+    const rows = await invoke<Array<any>>("get_cleanup_preview");
+    host.innerHTML = rows.map((row) =>
+      '<article class="glass cleanup-card"><div class="cleanup-heading"><strong>' + htmlEscape(row.label) +
+      '</strong><span>' + (row.exists ? tr("active") : tr("cleanupUnavailable")) + '</span></div><small>' +
+      htmlEscape(row.path) + '</small><div class="cleanup-metrics"><b>' + bytes(row.bytes) +
+      '</b><span>' + htmlEscape(String(row.files)) + ' ' + tr("files") + '</span></div><button class="secondary" data-clean="' +
+      htmlEscape(row.id) + '" ' + (row.exists ? "" : "disabled") + '>' + tr("cleanNow") + '</button></article>'
+    ).join("");
+    host.querySelectorAll<HTMLButtonElement>("[data-clean]").forEach((button) => {
+      button.addEventListener("click", () => void cleanTarget(button.dataset.clean || ""));
+    });
+  } catch (error) {
+    host.textContent = String(error);
+  }
+}
+async function cleanTarget(targetId: string) {
+  if (!window.confirm(tr("confirmClean"))) return;
+  const resultHost = document.querySelector<HTMLElement>("#cleanup-result");
+  if (resultHost) resultHost.textContent = tr("running");
+  try {
+    const result = await invoke<any>("clean_temp_files", { targetId, confirmed: true });
+    if (resultHost) resultHost.textContent =
+      tr("cleanupResult") + ": " + String(result.deletedFiles) +
+      " deleted, " + String(result.skippedRecentFiles) + " recent files skipped, " +
+      String(result.failedFiles) + " could not be removed.";
+    await loadCleanup();
+  } catch (error) {
+    if (resultHost) resultHost.textContent = String(error);
+  }
+}
+async function loadDrivers() {
+  const host = document.querySelector<HTMLElement>("#driver-list");
+  if (!host) return;
+  host.textContent = tr("loading");
+  try {
+    const result = await invoke<any>("get_driver_inventory");
+    const rows = Array.isArray(result) ? result : result ? [result] : [];
+    host.innerHTML = rows.length ? rows.map((item) =>
+      '<article class="driver-row"><div><strong>' + htmlEscape(item.DeviceName || "Unknown device") +
+      '</strong><small>' + htmlEscape(item.Manufacturer || "") + '</small></div><div><span>' +
+      tr("driverVersion") + ': ' + htmlEscape(item.DriverVersion || "—") + '</span><small>' +
+      htmlEscape(item.DriverDate || "") + '</small></div><em>' + tr("readOnly") + '</em></article>'
+    ).join("") : tr("noItems");
+  } catch (error) {
+    host.textContent = String(error);
+  }
+}
+async function loadAppUpdates() {
+  const host = document.querySelector<HTMLElement>("#app-update-output");
+  if (host) host.textContent = tr("loading");
+  try {
+    const result = await invoke<any>("get_app_updates");
+    if (host) host.textContent = String(result?.output || tr("noItems"));
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function upgradeSelectedApp() {
+  const packageId = document.querySelector<HTMLInputElement>("#package-id")?.value.trim() || "";
+  if (!packageId) {
+    window.alert(tr("packageId"));
+    return;
+  }
+  if (!window.confirm(tr("confirmUpdate"))) return;
+  const host = document.querySelector<HTMLElement>("#upgrade-result");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("upgrade_app", { packageId, confirmed: true });
+    if (host) host.textContent = String(result?.output || result?.success);
+    await loadAppUpdates();
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function inspectGame() {
+  const path = document.querySelector<HTMLInputElement>("#game-folder")?.value.trim() || "";
+  if (!path) {
+    window.alert(tr("folderPlaceholder"));
+    return;
+  }
+  const host = document.querySelector<HTMLElement>("#game-results");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("inspect_game_folder", { path });
+    if (!host) return;
+    const matches = Array.isArray(result.matches) ? result.matches : [];
+    host.innerHTML = '<div class="section-title"><h3>' + tr("upscalersFound") + '</h3><span>' +
+      htmlEscape(String(matches.length)) + '</span></div><p>' + tr("inspected") + ': ' +
+      htmlEscape(String(result.filesInspected)) + '</p>' +
+      (matches.length ? matches.map((item: any) =>
+        '<article class="driver-row"><div><strong>' + htmlEscape(item.name) +
+        '</strong><small>' + htmlEscape(item.category) + '</small></div><span>' +
+        bytes(item.sizeBytes) + '</span></article>'
+      ).join("") : '<p>' + tr("noUpscalers") + '</p>') +
+      '<small>' + tr("readOnlyNote") + '</small>';
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
