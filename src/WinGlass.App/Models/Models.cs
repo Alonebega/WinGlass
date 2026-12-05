@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace WinGlass.Models;
 
 public sealed record DriveInfoItem(string Name, string Label, string Format, long TotalBytes, long FreeBytes)
