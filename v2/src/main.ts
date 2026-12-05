@@ -560,8 +560,9 @@ async function loadDriverUpdates() {
     }
     host.innerHTML = updates.map((item: any) =>
       '<article class="driver-row"><div><strong>' + htmlEscape(String(item.title || "Windows driver update")) +
-      '</strong><small>' + htmlEscape(String(item.description || "").slice(0, 250)) + '</small></div>' +
-      '<div><span>' + htmlEscape(String(item.updateId || "")) + '</span><small>' +
+      '</strong><small>' + htmlEscape([item.manufacturer, item.model, item.driverClass].filter(Boolean).join(" • ")) +
+      '</small><small>' + htmlEscape(String(item.provider || "")) + '</small></div>' +
+      '<div><span>' + htmlEscape(String(item.driverDate || "")) + '</span><small>' +
       htmlEscape(String(item.maxDownloadBytes ? bytes(item.maxDownloadBytes) : "")) + '</small></div>' +
       '<button class="secondary" data-install-driver="' + htmlEscape(String(item.updateId || "")) +
       '" data-revision="' + htmlEscape(String(item.revision ?? 0)) + '">' + tr("installDriver") + '</button></article>'
