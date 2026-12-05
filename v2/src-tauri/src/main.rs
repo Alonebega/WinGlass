@@ -434,6 +434,80 @@ fn inspect_game_folder(path: String) -> Result<Value, String> {
 }
 
 #[tauri::command]
+fn get_game_mode_status() -> Result<Value, String> {
+    let script = r#"
+$registryPath = 'HKCU:\Software\Microsoft\GameBar'
+$value = $null
+$present = $false
+try {
+  $value = Get-ItemPropertyValue -Path $registryPath -Name 'AutoGameModeEnabled' -ErrorAction Stop
+  $present = $true
+} catch {}
+$backup = Join-Path $env:LOCALAPPDATA 'WinGlass\Backups\game-mode.json'
+[pscustomobject]@{
+  enabled = ($present -and [int]$value -eq 1)
+  configured = $present
+  value = $value
+  backupAvailable = (Test-Path $backup)
+} | ConvertTo-Json -Compress
+"#;
+    run_powershell_json(script)
+}
+
+#[tauri::command]
+fn enable_game_mode(confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("The Game Mode change was not confirmed.".to_string());
+    }
+    let script = r#"
+$ErrorActionPreference = 'Stop'
+$registryPath = 'HKCU:\Software\Microsoft\GameBar'
+$backupDirectory = Join-Path $env:LOCALAPPDATA 'WinGlass\Backups'
+$backup = Join-Path $backupDirectory 'game-mode.json'
+New-Item -ItemType Directory -Path $backupDirectory -Force | Out-Null
+if (-not (Test-Path $backup)) {
+  $oldValue = $null
+  $present = $false
+  try {
+    $oldValue = Get-ItemPropertyValue -Path $registryPath -Name 'AutoGameModeEnabled' -ErrorAction Stop
+    $present = $true
+  } catch {}
+  [pscustomobject]@{ present = $present; value = $oldValue } |
+    ConvertTo-Json -Compress | Set-Content -Path $backup -Encoding UTF8
+}
+New-Item -Path $registryPath -Force | Out-Null
+New-ItemProperty -Path $registryPath -Name 'AutoGameModeEnabled' -PropertyType DWord -Value 1 -Force | Out-Null
+'Game Mode has been enabled for the current Windows user. The previous registry value is saved for undo.'
+"#;
+    let message = run_powershell(script)?;
+    Ok(json!({ "success": true, "message": message }))
+}
+
+#[tauri::command]
+fn restore_game_mode(confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("Restoring the Game Mode setting was not confirmed.".to_string());
+    }
+    let script = r#"
+$ErrorActionPreference = 'Stop'
+$registryPath = 'HKCU:\Software\Microsoft\GameBar'
+$backup = Join-Path $env:LOCALAPPDATA 'WinGlass\Backups\game-mode.json'
+if (-not (Test-Path $backup)) { throw 'No saved Game Mode backup was found.' }
+$data = Get-Content -Path $backup -Raw | ConvertFrom-Json
+if ($data.present) {
+  New-Item -Path $registryPath -Force | Out-Null
+  New-ItemProperty -Path $registryPath -Name 'AutoGameModeEnabled' -PropertyType DWord -Value ([int]$data.value) -Force | Out-Null
+} else {
+  Remove-ItemProperty -Path $registryPath -Name 'AutoGameModeEnabled' -ErrorAction SilentlyContinue
+}
+Remove-Item -Path $backup -Force
+'The original Game Mode registry value has been restored.'
+"#;
+    let message = run_powershell(script)?;
+    Ok(json!({ "success": true, "message": message }))
+}
+
+#[tauri::command]
 fn get_app_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
@@ -452,6 +526,9 @@ fn main() {
             get_cleanup_preview,
             clean_temp_files,
             inspect_game_folder,
+            get_game_mode_status,
+            enable_game_mode,
+            restore_game_mode,
             get_app_version
         ])
         .run(tauri::generate_context!())
