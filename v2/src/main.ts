@@ -58,7 +58,7 @@ const words = {
     inspected: "Files inspected", readOnlyNote: "Read-only inspection. No game files will be changed.",
     active: "On", inactive: "Off", defenderUnavailable: "Defender status is not available on this PC.",
     statusUnknown: "Status unavailable", running: "Working…", result: "Result",
-    noItems: "No items to show", driverLimit: "Showing up to 150 signed driver entries."
+    noItems: "No items to show", driverLimit: "Showing up to 150 signed driver entries.",
     safety: "Safety first", safetyHint: "No system changes are applied in this preview. Future tweaks will show their impact, save the previous value, and offer undo.",
     optimizeTitle: "Windows optimization", optimizeHint: "Understand and tune Windows with reversible actions.",
     gamingTitle: "Gaming toolkit", gamingHint: "Inspect game libraries and graphics upscalers safely.",
@@ -107,7 +107,7 @@ const words = {
     inspected: "تعداد فایل‌های بررسی‌شده", readOnlyNote: "این بررسی فقط خواندنی است و هیچ فایل بازی تغییر نمی‌کند.",
     active: "روشن", inactive: "خاموش", defenderUnavailable: "وضعیت Defender در این سیستم در دسترس نیست.",
     statusUnknown: "وضعیت نامشخص", running: "در حال اجرا…", result: "نتیجه",
-    noItems: "موردی برای نمایش وجود ندارد", driverLimit: "حداکثر ۱۵۰ درایور امضاشده نمایش داده می‌شود."
+    noItems: "موردی برای نمایش وجود ندارد", driverLimit: "حداکثر ۱۵۰ درایور امضاشده نمایش داده می‌شود.",
     safety: "امنیت در اولویت", safetyHint: "در این پیش‌نمایش هیچ تغییری در ویندوز اعمال نمی‌شود. هر تنظیم آینده قبل از اجرا اثرش را نشان می‌دهد، مقدار قبلی را ذخیره می‌کند و راه بازگشت خواهد داشت.",
     optimizeTitle: "بهینه‌سازی ویندوز", optimizeHint: "ویندوز را با تغییرات قابل‌بازگشت بررسی و تنظیم کن.",
     gamingTitle: "ابزارهای گیمینگ", gamingHint: "کتابخانه بازی و فناوری‌های ارتقای تصویر را امن بررسی کن.",
