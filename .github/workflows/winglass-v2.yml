@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: winglass-v2-${{ github.ref }}
+  group: winglass-v2-clean-rebuild
   cancel-in-progress: true
 
 permissions:
@@ -22,27 +22,34 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+
       - name: Install frontend dependencies
         working-directory: v2
         run: npm install
+
       - name: Generate application icon
         shell: pwsh
         working-directory: v2
         run: ./scripts/generate-icon.ps1
+
       - name: Run Rust unit tests
         working-directory: v2/src-tauri
         run: cargo test
+
       - name: Build Windows installer
         working-directory: v2
         run: npm run tauri build
+
       - name: Verify exactly one offline setup executable
         shell: pwsh
         run: |
@@ -50,6 +57,7 @@ jobs:
           if ($setups.Count -ne 1) { throw "Expected one Setup.exe, found $($setups.Count)." }
           if ($setups[0].Length -lt 100MB) { throw "Offline setup unexpectedly small: $($setups[0].Length) bytes." }
           Write-Host "Verified single offline installer: $($setups[0].Name) ($($setups[0].Length) bytes)"
+
       - name: Install and launch smoke test
         shell: pwsh
         run: |
@@ -58,23 +66,23 @@ jobs:
           if (Test-Path $installDir) { Remove-Item -Path $installDir -Recurse -Force }
           $install = Start-Process -FilePath $setup.FullName -ArgumentList @("/S", "/D=$installDir") -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Installer failed with exit code $($install.ExitCode)." }
-          $apps = @(Get-ChildItem -Path $installDir -Filter "*.exe" -File -Recurse | Where-Object { $_.Name -notmatch "uninstall" })
+
+          $apps = @(Get-ChildItem -Path $installDir -Filter "*.exe" -File -Recurse | Where-Object { $_.Name -notlike "uninstall*" })
           if ($apps.Count -ne 1) { throw "Expected one installed app executable, found $($apps.Count)." }
           $app = $apps[0].FullName
           $process = Start-Process -FilePath $app -PassThru
           Start-Sleep -Seconds 8
+
           $running = Get-Process -Id $process.Id -ErrorAction SilentlyContinue
           if (-not $running) { throw "WinGlass exited during its startup smoke test." }
-          $powershellChildren = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id)" | Where-Object { $_.Name -match '^powershell(\.exe)?      - name: Upload single setup executable
-        uses: actions/upload-artifact@v4
-        with:
-          name: WinGlass-V2-Setup-x64
-          path: v2/src-tauri/target/release/bundle/nsis/*.exe
-          if-no-files-found: error
-          retention-days: 30 })
-          if ($powershellChildren.Count -gt 0) { throw "A visible PowerShell helper was spawned at startup." }
+
+          $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id)")
+          $powershellChildren = @($children | Where-Object { $_.Name -like "powershell*" })
+          if ($powershellChildren.Count -gt 0) { throw "WinGlass spawned a PowerShell helper during first-run startup." }
+
           Stop-Process -Id $process.Id -Force
           Write-Host "Installer completed and WinGlass remained running for the startup smoke test."
+
       - name: Upload single setup executable
         uses: actions/upload-artifact@v4
         with:
