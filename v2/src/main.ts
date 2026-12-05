@@ -42,7 +42,7 @@ const words = {
     blood: "Blood Red", language: "Language", resetIntro: "Show welcome screen again",
     reset: "Show intro", notReady: "This feature is being built for the next milestone.",
     drivers: "Drivers", apps: "App updates", defender: "Microsoft Defender",
-    volume: "Music volume", gameMode: "Windows Game Mode", gameModeHint: "Turns on the Windows Game Mode preference for this user. It does not guarantee a higher frame rate.",
+    volume: "Music volume", browseFile: "Browse file", browseFolder: "Browse folder", chooseGameFolder: "Choose game folder", gameMode: "Windows Game Mode", gameModeHint: "Turns on the Windows Game Mode preference for this user. It does not guarantee a higher frame rate.",
     enableGameMode: "Enable Game Mode", restoreGameMode: "Undo / restore previous value", gameModeStatus: "Current Game Mode setting",
     confirmEnableGameMode: "Enable Windows Game Mode? WinGlass will save the previous value so you can undo it.",
     confirmRestoreGameMode: "Restore the Game Mode value saved before WinGlass changed it?",
@@ -95,7 +95,7 @@ const words = {
     blood: "قرمز خونین", language: "زبان", resetIntro: "نمایش دوباره صفحه شروع",
     reset: "بازگشت به شروع", notReady: "این بخش در مرحله بعدی توسعه فعال می‌شود.",
     drivers: "درایورها", apps: "به‌روزرسانی برنامه‌ها", defender: "مایکروسافت دیفندر",
-    volume: "صدای موسیقی", gameMode: "حالت بازی ویندوز", gameModeHint: "تنظیم رسمی Game Mode ویندوز را برای همین کاربر فعال می‌کند؛ افزایش FPS را تضمین نمی‌کند.",
+    volume: "صدای موسیقی", browseFile: "انتخاب فایل", browseFolder: "انتخاب پوشه", chooseGameFolder: "انتخاب پوشه بازی", gameMode: "حالت بازی ویندوز", gameModeHint: "تنظیم رسمی Game Mode ویندوز را برای همین کاربر فعال می‌کند؛ افزایش FPS را تضمین نمی‌کند.",
     enableGameMode: "فعال‌کردن Game Mode", restoreGameMode: "لغو و بازگرداندن مقدار قبلی", gameModeStatus: "وضعیت فعلی Game Mode",
     confirmEnableGameMode: "حالت بازی ویندوز فعال شود؟ مقدار قبلی ذخیره می‌شود تا بتوانی برگردانی.",
     confirmRestoreGameMode: "مقدار Game Mode که قبل از تغییر ذخیره شده بود بازگردانده شود؟",
@@ -307,7 +307,9 @@ function renderPage() {
       tr("loading") + '</div><div class="action-row"><button class="primary" id="quick-scan">' +
       tr("quickScan") + '</button></div><div class="settings-divider"></div><label class="field-label">' +
       tr("scanFolder") + '</label><input id="scan-path" class="text-field" placeholder="' +
-      tr("pathPlaceholder") + '"><button class="secondary" id="custom-scan">' + tr("scanNow") +
+      tr("pathPlaceholder") + '"><div class="field-actions"><button class="secondary" id="browse-scan-file">' +
+      tr("browseFile") + '</button><button class="secondary" id="browse-scan-folder">' + tr("browseFolder") +
+      '</button></div><button class="secondary" id="custom-scan">' + tr("scanNow") +
       '</button><pre id="security-result" class="output-block"></pre></div>';
   } else if (page === "cleaner") {
     host.innerHTML = heading + '</div><div id="cleanup-list" class="cleanup-grid"><div class="glass panel">' +
@@ -324,7 +326,8 @@ function renderPage() {
   } else if (page === "gaming") {
     host.innerHTML = heading + '</div><div class="glass panel feature-panel"><label class="field-label">' +
       tr("gameFolder") + '</label><input id="game-folder" class="text-field" placeholder="' +
-      tr("folderPlaceholder") + '"><button class="primary" id="inspect-game">' +
+      tr("folderPlaceholder") + '"><button class="secondary" id="browse-game-folder">' +
+      tr("chooseGameFolder") + '</button><button class="primary" id="inspect-game">' +
       tr("inspectFolder") + '</button><div id="game-results" class="results-block">' +
       tr("readOnlyNote") + '</div></div>';
   } else if (page === "settings") {
@@ -354,6 +357,9 @@ function renderPage() {
   document.querySelector("#enable-game-mode")?.addEventListener("click", () => void enableGameMode());
   document.querySelector("#restore-game-mode")?.addEventListener("click", () => void restoreGameMode());
   document.querySelector("#quick-scan")?.addEventListener("click", () => void startQuickScan());
+  document.querySelector("#browse-scan-file")?.addEventListener("click", () => void chooseScanPath(false));
+  document.querySelector("#browse-scan-folder")?.addEventListener("click", () => void chooseScanPath(true));
+  document.querySelector("#browse-game-folder")?.addEventListener("click", () => void chooseGameFolder());
   document.querySelector("#custom-scan")?.addEventListener("click", () => void startCustomScan());
   document.querySelector("#inspect-game")?.addEventListener("click", () => void inspectGame());
   document.querySelector("#upgrade-app")?.addEventListener("click", () => void upgradeSelectedApp());
@@ -625,5 +631,29 @@ async function restoreGameMode() {
     await loadGameMode();
   } catch (error) {
     if (host) host.textContent = String(error);
+  }
+}
+
+
+async function chooseScanPath(directory: boolean) {
+  try {
+    const selected = await open({ multiple: false, directory });
+    if (typeof selected === "string") {
+      const field = document.querySelector<HTMLInputElement>("#scan-path");
+      if (field) field.value = selected;
+    }
+  } catch (error) {
+    window.alert(String(error));
+  }
+}
+async function chooseGameFolder() {
+  try {
+    const selected = await open({ multiple: false, directory: true });
+    if (typeof selected === "string") {
+      const field = document.querySelector<HTMLInputElement>("#game-folder");
+      if (field) field.value = selected;
+    }
+  } catch (error) {
+    window.alert(String(error));
   }
 }
