@@ -306,7 +306,7 @@ function renderPage() {
     host.innerHTML = heading + '<button class="primary" id="refresh">' + tr("refresh") + ' ↻</button></div><div id="system-detail" class="glass panel detail">' + tr("loading") + '</div>';
   } else if (page === "startup") {
     host.innerHTML = heading + '<button class="primary" id="startup-refresh">' + tr("loadStartup") + ' ↻</button></div><div class="glass panel" id="startup-list">' +
-      tr("loading") + '</div>';
+      tr("loading") + '</div><pre id="startup-result" class="output-block"></pre>';
   } else if (page === "optimize") {
     host.innerHTML = heading + '</div><div class="glass panel feature-panel"><h2>' + tr("powerPlan") +
       '</h2><p>' + tr("powerPlanHint") + '</p><div id="power-plan-status" class="status-block">' +
@@ -342,7 +342,7 @@ function renderPage() {
     host.innerHTML = heading + '<div class="action-row"><button class="secondary" id="refresh-drivers">' + tr("refreshDrivers") +
       ' ↻</button><button class="primary" id="check-driver-updates">' + tr("checkDriverUpdates") + ' ↓</button></div></div>' +
       '<div class="glass panel feature-panel"><h3>' + tr("availableDriverUpdates") + '</h3><p>' + tr("driverUpdatesHint") +
-      '</p><div id="driver-updates" class="results-block">' + tr("loading") + '</div></div>' +
+      '</p><div id="driver-updates" class="results-block">' + tr("loading") + '</div><pre id="driver-update-result" class="output-block"></pre></div>' +
       '<div class="glass panel feature-panel"><h3>' + tr("vendorDriverTools") + '</h3><p>' + tr("vendorDriverHint") +
       '</p><div id="vendor-driver-tools" class="action-row">' + tr("loading") + '</div></div>' +
       '<div class="section-title"><h3>' + tr("installedDrivers") + '</h3><span>' + tr("driverLimit") + '</span></div>' +
@@ -502,7 +502,7 @@ async function loadStartup() {
 }
 async function disableStartupItem(name: string) {
   if (!name || !window.confirm(tr("confirmDisableStartup"))) return;
-  const host = document.querySelector<HTMLElement>("#startup-list");
+  const host = document.querySelector<HTMLElement>("#startup-result");
   if (host) host.textContent = tr("running");
   try {
     const result = await invoke<any>("disable_startup_item", { name, confirmed: true });
@@ -514,7 +514,7 @@ async function disableStartupItem(name: string) {
 }
 async function restoreStartupItem(name: string) {
   if (!name || !window.confirm(tr("confirmRestoreStartup"))) return;
-  const host = document.querySelector<HTMLElement>("#startup-list");
+  const host = document.querySelector<HTMLElement>("#startup-result");
   if (host) host.textContent = tr("running");
   try {
     const result = await invoke<any>("restore_startup_item", { name, confirmed: true });
@@ -673,7 +673,7 @@ async function loadDriverUpdates() {
 async function installDriverUpdate(updateId: string, revision: number) {
   if (!updateId || !Number.isInteger(revision) || revision < 0) return;
   if (!window.confirm(tr("confirmInstallDriver"))) return;
-  const host = document.querySelector<HTMLElement>("#driver-updates");
+  const host = document.querySelector<HTMLElement>("#driver-update-result");
   if (host) host.textContent = tr("running");
   try {
     const result = await invoke<any>("install_driver_update", {
