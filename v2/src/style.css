@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap');
-:root{color-scheme:dark;font-family:"DM Sans","Vazirmatn",sans-serif;--bg:#0e131a;--glass:rgba(25,34,44,.68);--glass2:rgba(33,45,56,.86);--border:rgba(228,242,255,.13);--text:#edf4f5;--muted:#91a1ac;--accent:#70d7b4;--accent2:#3aa98d;--glow:rgba(60,199,157,.2);background:var(--bg)}
+:root{color-scheme:dark;font-family:"Segoe UI Variable","Segoe UI","Tahoma",sans-serif;--bg:#0e131a;--glass:rgba(25,34,44,.68);--glass2:rgba(33,45,56,.86);--border:rgba(228,242,255,.13);--text:#edf4f5;--muted:#91a1ac;--accent:#70d7b4;--accent2:#3aa98d;--glow:rgba(60,199,157,.2);background:var(--bg)}
 :root[data-theme=algae]{--bg:#0b1717;--glass:rgba(19,48,42,.7);--glass2:rgba(27,65,56,.86);--accent:#9ad47b;--accent2:#4ba881;--glow:rgba(112,210,119,.2)}
 :root[data-theme=void]{--bg:#100d1c;--glass:rgba(35,27,54,.72);--glass2:rgba(49,39,74,.86);--accent:#b69bff;--accent2:#7b62cf;--glow:rgba(139,109,241,.24)}
 :root[data-theme=obsidian]{--bg:#0e131a;--glass:rgba(25,34,44,.68);--glass2:rgba(33,45,56,.86);--accent:#70d7b4;--accent2:#3aa98d;--glow:rgba(60,199,157,.2)}
