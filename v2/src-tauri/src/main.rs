@@ -20,12 +20,13 @@ const MAX_SCANNED_FILES: usize = 30_000;
 const MIN_TEMP_FILE_AGE: Duration = Duration::from_secs(60 * 60);
 
 fn run_powershell(script: &str) -> Result<String, String> {
+    let safe_script = format!("$ErrorActionPreference = 'Stop'; {}", script);
     let output = hidden_command("powershell.exe")
         .args([
             "-NoProfile",
             "-NonInteractive",
             "-Command",
-            script,
+            &safe_script,
         ])
         .output()
         .map_err(|error| format!("Could not start PowerShell: {error}"))?;
@@ -201,6 +202,22 @@ try {
   } | ConvertTo-Json -Compress
 } catch {
   [pscustomobject]@{ available = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress
+}
+"#;
+    run_powershell_json(script)
+}
+
+#[tauri::command]
+fn get_defender_detections() -> Result<Value, String> {
+    let script = r#"
+$ErrorActionPreference = 'Stop'
+try {
+    $items = @(Get-MpThreatDetection -ErrorAction Stop |
+        Sort-Object InitialDetectionTime -Descending |
+        Select-Object -First 30 ThreatID, InitialDetectionTime, ActionSuccess, Resources, ProcessName, ThreatStatusID)
+    ConvertTo-Json -InputObject $items -Depth 5 -Compress
+} catch {
+    [pscustomobject]@{ available = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress
 }
 "#;
     run_powershell_json(script)
@@ -990,6 +1007,7 @@ fn main() {
             disable_startup_item,
             restore_startup_item,
             get_defender_status,
+            get_defender_detections,
             run_defender_quick_scan,
             run_defender_custom_scan,
             get_driver_inventory,
