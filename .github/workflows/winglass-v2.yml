@@ -9,6 +9,10 @@ on:
       - ".github/workflows/winglass-v2.yml"
   workflow_dispatch:
 
+concurrency:
+  group: winglass-v2-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
