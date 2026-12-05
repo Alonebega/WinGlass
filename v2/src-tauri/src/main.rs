@@ -514,6 +514,7 @@ fn get_app_version() -> &'static str {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_system_snapshot,
             get_startup_items,
