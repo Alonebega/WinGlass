@@ -1032,3 +1032,52 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running WinGlass");
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_a_single_winget_upgrade_row() {
+        let header = format!(
+            "{:<24}{:<22}{:<14}{:<14}{}",
+            "Name", "Id", "Version", "Available", "Source"
+        );
+        let row = format!(
+            "{:<24}{:<22}{:<14}{:<14}{}",
+            "7-Zip 24.09 (x64)", "7zip.7zip", "24.09", "25.00", "winget"
+        );
+        let sample = format!("{}\n{}\n{}\n", header, "-".repeat(header.len()), row);
+        let updates = parse_winget_upgrade_table(&sample);
+
+        assert_eq!(updates.len(), 1);
+        assert_eq!(updates[0]["name"], "7-Zip 24.09 (x64)");
+        assert_eq!(updates[0]["id"], "7zip.7zip");
+        assert_eq!(updates[0]["currentVersion"], "24.09");
+        assert_eq!(updates[0]["availableVersion"], "25.00");
+        assert_eq!(updates[0]["source"], "winget");
+    }
+
+    #[test]
+    fn ignores_winget_rows_with_invalid_package_identifiers() {
+        let header = format!(
+            "{:<24}{:<22}{:<14}{:<14}{}",
+            "Name", "Id", "Version", "Available", "Source"
+        );
+        let row = format!(
+            "{:<24}{:<22}{:<14}{:<14}{}",
+            "Example App", "invalid package id!", "1.0", "2.0", "winget"
+        );
+        let sample = format!("{}\n{}\n{}\n", header, "-".repeat(header.len()), row);
+
+        assert!(parse_winget_upgrade_table(&sample).is_empty());
+    }
+
+    #[test]
+    fn accepts_only_valid_guid_shapes_for_windows_power_plans() {
+        assert!(is_guid("381b4222-f694-41f0-9685-ff5bb260df2e"));
+        assert!(!is_guid("381b4222-f694-41f0-9685-ff5bb260df2"));
+        assert!(!is_guid("zzzzzzzz-f694-41f0-9685-ff5bb260df2e"));
+    }
+}
