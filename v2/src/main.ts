@@ -534,7 +534,19 @@ async function restoreStartupItem(name: string) {
   }
 }
 setTheme(theme);
-showLanguage();
+void (async () => {
+  try {
+    const smokeTest = await invoke<boolean>("is_smoke_test");
+    if (smokeTest) {
+      setLang(lang);
+      enterDashboard();
+      return;
+    }
+  } catch {
+    // Older builds without the smoke-test command still use the normal welcome flow.
+  }
+  showLanguage();
+})();
 
 
 async function loadSecurity() {
