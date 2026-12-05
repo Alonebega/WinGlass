@@ -62,7 +62,7 @@ const words = {
     cleanupResult: "Cleanup finished", driversHint: "Signed Plug and Play driver inventory. WinGlass never installs drivers silently.",
     refreshDrivers: "Refresh installed list", checkDriverUpdates: "Check for driver updates", availableDriverUpdates: "Windows Update driver updates", driverUpdatesHint: "Find driver packages matched to this PC through Microsoft Windows Update. Review each package before installing.", installDriver: "Install this driver", confirmInstallDriver: "Install this driver using Windows Update? Administrator permission may be required and Windows may ask for a restart.", noDriverUpdates: "Windows Update found no applicable driver updates.", installedDrivers: "Installed driver inventory", manufacturer: "Manufacturer", driverVersion: "Driver version", rebootRequired: "Restart required to finish the driver update.",
     driverDate: "Driver date", appsHint: "Check updates through WinGet. Review package IDs and confirm each update individually.",
-    checkUpdates: "Check for updates", packageId: "WinGet package ID", updateApp: "Update this app",
+    checkUpdates: "Check for updates", updatesFound: "Available app updates", noAppUpdates: "WinGet found no applicable app updates.", installUpdate: "Update", currentVersion: "Installed", availableVersion: "Available", packageId: "WinGet package ID", updateApp: "Update this app",
     confirmUpdate: "Run the selected WinGet update?", updateOutput: "WinGet output",
     gameFolder: "Game folder", inspectFolder: "Inspect game folder", folderPlaceholder: "Enter the game's full folder path",
     upscalersFound: "Upscaler files found", noUpscalers: "No recognized DLSS, FSR or XeSS files were found in the inspected depth.",
@@ -121,7 +121,7 @@ const words = {
     cleanupResult: "پاک‌سازی تمام شد", driversHint: "فهرست درایورهای امضاشدهٔ Plug and Play؛ WinGlass هیچ درایوری را بی‌اجازه نصب نمی‌کند.",
     refreshDrivers: "نوسازی فهرست نصب‌شده", checkDriverUpdates: "جست‌وجوی به‌روزرسانی درایورها", availableDriverUpdates: "درایورهای پیشنهادی Windows Update", driverUpdatesHint: "درایورهای سازگار با همین رایانه از مسیر رسمی Windows Update پیدا می‌شوند؛ هر مورد را پیش از نصب بررسی کن.", installDriver: "نصب این درایور", confirmInstallDriver: "این درایور از طریق Windows Update نصب شود؟ ممکن است اجرای برنامه با دسترسی Administrator و راه‌اندازی مجدد ویندوز لازم باشد.", noDriverUpdates: "Windows Update درایور جدیدی برای این دستگاه پیدا نکرد.", installedDrivers: "فهرست درایورهای نصب‌شده", manufacturer: "سازنده", driverVersion: "نسخه درایور", rebootRequired: "برای تکمیل نصب درایور باید ویندوز را راه‌اندازی مجدد کنی.",
     driverDate: "تاریخ درایور", appsHint: "به‌روزرسانی‌ها را با WinGet بررسی کن؛ شناسه برنامه‌ها را ببین و هر مورد را جداگانه تأیید کن.",
-    checkUpdates: "بررسی به‌روزرسانی‌ها", packageId: "شناسه بسته WinGet", updateApp: "به‌روزرسانی این برنامه",
+    checkUpdates: "بررسی به‌روزرسانی‌ها", updatesFound: "به‌روزرسانی‌های موجود برنامه‌ها", noAppUpdates: "WinGet به‌روزرسانی قابل‌اعمالی پیدا نکرد.", installUpdate: "به‌روزرسانی", currentVersion: "نسخه نصب‌شده", availableVersion: "نسخه جدید", packageId: "شناسه بسته WinGet", updateApp: "به‌روزرسانی این برنامه",
     confirmUpdate: "به‌روزرسانی انتخاب‌شده با WinGet اجرا شود؟", updateOutput: "خروجی WinGet",
     gameFolder: "پوشه بازی", inspectFolder: "بررسی پوشه بازی", folderPlaceholder: "مسیر کامل پوشه بازی را وارد کن",
     upscalersFound: "فایل‌های ارتقای تصویر پیدا شده", noUpscalers: "در محدوده بررسی‌شده فایل شناخته‌شده DLSS، FSR یا XeSS پیدا نشد.",
@@ -344,7 +344,9 @@ function renderPage() {
       '<div id="driver-list" class="glass panel list-panel">' + tr("loading") + '</div>';
   } else if (page === "apps") {
     host.innerHTML = heading + '<button class="primary" id="check-app-updates">' + tr("checkUpdates") +
-      ' ↻</button></div><div class="glass panel feature-panel"><h3>' + tr("updateOutput") +
+      ' ↻</button></div><div class="glass panel feature-panel"><h3>' + tr("updatesFound") +
+      '</h3><div id="app-update-list" class="results-block">' + tr("loading") + '</div>' +
+      '<div class="settings-divider"></div><h3>' + tr("updateOutput") +
       '</h3><pre id="app-update-output" class="output-block">' + tr("loading") + '</pre><div class="settings-divider"></div>' +
       '<label class="field-label">' + tr("packageId") + '</label><input id="package-id" class="text-field" placeholder="Vendor.AppName">' +
       '<button class="secondary" id="upgrade-app">' + tr("updateApp") + '</button><pre id="upgrade-result" class="output-block"></pre></div>';
@@ -674,12 +676,32 @@ async function loadDrivers() {
 }
 async function loadAppUpdates() {
   const host = document.querySelector<HTMLElement>("#app-update-output");
+  const list = document.querySelector<HTMLElement>("#app-update-list");
   if (host) host.textContent = tr("loading");
+  if (list) list.textContent = tr("loading");
   try {
     const result = await invoke<any>("get_app_updates");
     if (host) host.textContent = String(result?.output || tr("noItems"));
+    if (!list) return;
+    const updates = Array.isArray(result?.updates) ? result.updates : [];
+    if (!updates.length) {
+      list.textContent = tr("noAppUpdates");
+      return;
+    }
+    list.innerHTML = updates.map((item: any) =>
+      '<article class="driver-row"><div><strong>' + htmlEscape(String(item.name || item.id)) +
+      '</strong><small>' + htmlEscape(String(item.id || "")) + ' · ' + htmlEscape(String(item.source || "")) +
+      '</small></div><div><span>' + tr("currentVersion") + ': ' + htmlEscape(String(item.currentVersion || "—")) +
+      '</span><small>' + tr("availableVersion") + ': ' + htmlEscape(String(item.availableVersion || "—")) +
+      '</small></div><button class="secondary" data-upgrade-package="' + htmlEscape(String(item.id || "")) +
+      '">' + tr("installUpdate") + '</button></article>'
+    ).join("");
+    list.querySelectorAll<HTMLButtonElement>("[data-upgrade-package]").forEach((button) => {
+      button.addEventListener("click", () => void upgradeApp(button.dataset.upgradePackage || ""));
+    });
   } catch (error) {
     if (host) host.textContent = String(error);
+    if (list) list.textContent = String(error);
   }
 }
 async function upgradeSelectedApp() {
@@ -688,6 +710,10 @@ async function upgradeSelectedApp() {
     window.alert(tr("packageId"));
     return;
   }
+  await upgradeApp(packageId);
+}
+async function upgradeApp(packageId: string) {
+  if (!packageId) return;
   if (!window.confirm(tr("confirmUpdate"))) return;
   const host = document.querySelector<HTMLElement>("#upgrade-result");
   if (host) host.textContent = tr("running");
