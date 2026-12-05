@@ -5,6 +5,14 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+fn hidden_command(program: &str) -> Command {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    let mut command = Command::new(program);
+    command.creation_flags(CREATE_NO_WINDOW);
+    command
+}
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const MAX_SCAN_DEPTH: usize = 6;
@@ -12,7 +20,7 @@ const MAX_SCANNED_FILES: usize = 30_000;
 const MIN_TEMP_FILE_AGE: Duration = Duration::from_secs(60 * 60);
 
 fn run_powershell(script: &str) -> Result<String, String> {
-    let output = Command::new("powershell.exe")
+    let output = hidden_command("powershell.exe")
         .args([
             "-NoProfile",
             "-NonInteractive",
@@ -136,6 +144,91 @@ fn run_defender_custom_scan(path: String, confirmed: bool) -> Result<Value, Stri
     Ok(json!({ "started": true, "message": message, "path": canonical.display().to_string() }))
 }
 
+
+#[tauri::command]
+fn get_available_driver_updates() -> Result<Value, String> {
+    let script = r#"
+$ErrorActionPreference = 'Stop'
+$session = New-Object -ComObject Microsoft.Update.Session
+$searcher = $session.CreateUpdateSearcher()
+$result = $searcher.Search("IsInstalled=0 and IsHidden=0 and Type='Driver'")
+$updates = @()
+for ($i = 0; $i -lt $result.Updates.Count; $i++) {
+    $update = $result.Updates.Item($i)
+    $categories = @($update.Categories | ForEach-Object { $_.Name })
+    $updates += [pscustomobject]@{
+        title = [string]$update.Title
+        updateId = [string]$update.Identity.UpdateID
+        revision = [int]$update.Identity.RevisionNumber
+        description = [string]$update.Description
+        publisher = [string]$update.CompanyReferences
+        categories = $categories
+        downloaded = [bool]$update.IsDownloaded
+        rebootBehavior = [int]$update.InstallationBehavior.RebootBehavior
+        maxDownloadBytes = [double]$update.MaxDownloadSize
+    }
+}
+[pscustomobject]@{
+    count = $updates.Count
+    updates = $updates
+    source = 'Windows Update Agent'
+} | ConvertTo-Json -Depth 6 -Compress
+"#;
+    run_powershell_json(script)
+}
+
+#[tauri::command]
+fn install_driver_update(update_id: String, revision: i32, confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("Driver installation was not confirmed.".to_string());
+    }
+    if update_id.len() != 36
+        || !update_id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
+        || revision < 0
+    {
+        return Err("The selected Windows Update identity is invalid.".to_string());
+    }
+
+    let safe_id = safe_ps_single_quoted(&update_id);
+    let script = format!(r#"
+$ErrorActionPreference = 'Stop'
+$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {{
+    throw 'Administrator rights are required. Close WinGlass and run it as Administrator, then retry.'
+}}
+$session = New-Object -ComObject Microsoft.Update.Session
+$searcher = $session.CreateUpdateSearcher()
+$criteria = "IsInstalled=0 and IsHidden=0 and Type='Driver' and UpdateID='{}' and RevisionNumber={}"
+$search = $searcher.Search($criteria)
+if ($search.Updates.Count -ne 1) {{
+    throw 'The selected driver update is no longer available. Check for updates again.'
+}}
+$update = $search.Updates.Item(0)
+if (-not $update.EulaAccepted) {{ $update.AcceptEula() }}
+$collection = New-Object -ComObject Microsoft.Update.UpdateColl
+[void]$collection.Add($update)
+$downloader = $session.CreateUpdateDownloader()
+$downloader.Updates = $collection
+$download = $downloader.Download()
+if ($download.ResultCode -notin 2, 3 -or -not $update.IsDownloaded) {{
+    throw "Driver download failed. Windows Update result code: $($download.ResultCode)"
+}}
+$installer = $session.CreateUpdateInstaller()
+$installer.Updates = $collection
+$install = $installer.Install()
+$perUpdate = $install.GetUpdateResult(0)
+[pscustomobject]@{{
+    success = ($install.ResultCode -in 2, 3 -and $perUpdate.ResultCode -in 2, 3)
+    resultCode = [int]$install.ResultCode
+    updateResultCode = [int]$perUpdate.ResultCode
+    rebootRequired = [bool]$install.RebootRequired
+    title = [string]$update.Title
+    message = 'Windows Update Agent completed the selected driver installation attempt.'
+}} | ConvertTo-Json -Compress
+"#, safe_id, revision);
+    run_powershell_json(&script)
+}
+
 #[tauri::command]
 fn get_driver_inventory() -> Result<Value, String> {
     let script = r#"
@@ -149,7 +242,7 @@ ConvertTo-Json -InputObject $items -Depth 4 -Compress
 
 #[tauri::command]
 fn get_app_updates() -> Result<Value, String> {
-    let output = Command::new("winget")
+    let output = hidden_command("winget")
         .args([
             "upgrade",
             "--include-unknown",
@@ -180,7 +273,7 @@ fn upgrade_app(package_id: String, confirmed: bool) -> Result<Value, String> {
         return Err("The package identifier contains unsupported characters.".to_string());
     }
 
-    let output = Command::new("winget")
+    let output = hidden_command("winget")
         .args([
             "upgrade",
             "--id",
@@ -614,6 +707,8 @@ fn main() {
             run_defender_quick_scan,
             run_defender_custom_scan,
             get_driver_inventory,
+            get_available_driver_updates,
+            install_driver_update,
             get_app_updates,
             upgrade_app,
             get_cleanup_preview,
