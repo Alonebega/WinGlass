@@ -41,7 +41,7 @@ const words = {
     blood: "Blood Red", language: "Language", resetIntro: "Show welcome screen again",
     reset: "Show intro", notReady: "This feature is being built for the next milestone.",
     drivers: "Drivers", apps: "App updates", defender: "Microsoft Defender",
-    gameMode: "Windows Game Mode", gameModeHint: "Turns on the Windows Game Mode preference for this user. It does not guarantee a higher frame rate.",
+    volume: "Music volume", gameMode: "Windows Game Mode", gameModeHint: "Turns on the Windows Game Mode preference for this user. It does not guarantee a higher frame rate.",
     enableGameMode: "Enable Game Mode", restoreGameMode: "Undo / restore previous value", gameModeStatus: "Current Game Mode setting",
     confirmEnableGameMode: "Enable Windows Game Mode? WinGlass will save the previous value so you can undo it.",
     confirmRestoreGameMode: "Restore the Game Mode value saved before WinGlass changed it?",
@@ -94,7 +94,7 @@ const words = {
     blood: "قرمز خونین", language: "زبان", resetIntro: "نمایش دوباره صفحه شروع",
     reset: "بازگشت به شروع", notReady: "این بخش در مرحله بعدی توسعه فعال می‌شود.",
     drivers: "درایورها", apps: "به‌روزرسانی برنامه‌ها", defender: "مایکروسافت دیفندر",
-    gameMode: "حالت بازی ویندوز", gameModeHint: "تنظیم رسمی Game Mode ویندوز را برای همین کاربر فعال می‌کند؛ افزایش FPS را تضمین نمی‌کند.",
+    volume: "صدای موسیقی", gameMode: "حالت بازی ویندوز", gameModeHint: "تنظیم رسمی Game Mode ویندوز را برای همین کاربر فعال می‌کند؛ افزایش FPS را تضمین نمی‌کند.",
     enableGameMode: "فعال‌کردن Game Mode", restoreGameMode: "لغو و بازگرداندن مقدار قبلی", gameModeStatus: "وضعیت فعلی Game Mode",
     confirmEnableGameMode: "حالت بازی ویندوز فعال شود؟ مقدار قبلی ذخیره می‌شود تا بتوانی برگردانی.",
     confirmRestoreGameMode: "مقدار Game Mode که قبل از تغییر ذخیره شده بود بازگردانده شود؟",
@@ -183,12 +183,20 @@ function showSoundtrack() {
     '</h1><p>' + tr("musicHint") + '</p><label class="file-drop" for="audio-file"><span class="music-icon">♫</span><strong>' +
     tr("chooseTrack") + '</strong><small id="audio-name">' + htmlEscape(audioName || tr("noTrack")) + '</small></label>' +
     '<input id="audio-file" class="hidden" type="file" accept="audio/*" /><div id="audio-status" class="audio-status">' + tr("noTrack") + '</div>' +
+    '<div class="volume-row"><label for="music-volume">' + tr("volume") + '</label><input id="music-volume" type="range" min="0" max="1" step="0.01" value="0.48"></div>' +
     '<div class="sound-actions"><button class="secondary" id="music-preview">' + tr("play") + '</button><button class="text-button" id="skip">' +
     tr("skip") + '</button></div><button class="primary wide" id="enter">' + tr("enter") + ' <span>→</span></button></div>' +
     '<footer>YOUR DEVICE. YOUR MUSIC. <span>02 / 02</span></footer></section></main>';
   player = new Audio();
   player.loop = true;
-  player.volume = 0.48;
+  player.volume = Number(localStorage.getItem("wg-volume") || "0.48");
+  const volumeControl = document.querySelector<HTMLInputElement>("#music-volume");
+  if (volumeControl) volumeControl.value = String(player.volume);
+  volumeControl?.addEventListener("input", () => {
+    if (!player || !volumeControl) return;
+    player.volume = Number(volumeControl.value);
+    localStorage.setItem("wg-volume", String(player.volume));
+  });
   if (audioUrl) player.src = audioUrl;
   document.querySelector<HTMLInputElement>("#audio-file")?.addEventListener("change", (event) => {
     const file = (event.target as HTMLInputElement).files?.[0];
@@ -426,12 +434,7 @@ async function loadStartup() {
   }
 }
 setTheme(theme);
-if (localStorage.getItem("wg-intro-complete") === "yes") {
-  renderDashboard();
-  void loadSystem();
-} else {
-  showLanguage();
-}
+showLanguage();
 
 
 async function loadSecurity() {
