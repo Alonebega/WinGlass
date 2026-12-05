@@ -1,0 +1,332 @@
+import { invoke } from "@tauri-apps/api/core";
+import "./style.css";
+
+type Lang = "en" | "fa";
+type Theme = "algae" | "void" | "obsidian" | "emerald" | "blood";
+type Snapshot = {
+  computer?: string; os?: string; version?: string; build?: string; cpu?: string;
+  gpu?: string[] | string; ramTotalBytes?: number; ramFreeBytes?: number;
+  drives?: Array<{ name: string; totalBytes: number; freeBytes: number }>;
+};
+type StartupItem = { Name?: string; Command?: string; Location?: string; User?: string };
+
+const app = document.querySelector<HTMLDivElement>("#app")!;
+let lang: Lang = (localStorage.getItem("wg-lang") as Lang) || "en";
+let theme: Theme = (localStorage.getItem("wg-theme") as Theme) || "obsidian";
+let page = "home";
+let snapshot: Snapshot | null = null;
+let audioUrl = "";
+let audioName = "";
+let player: HTMLAudioElement | null = null;
+
+const words = {
+  en: {
+    tagline: "A calmer, cleaner Windows.", chooseLanguage: "Choose your language",
+    hint: "You can change this anytime in Settings.", english: "English", persian: "فارسی",
+    next: "Continue", atmosphere: "Set the atmosphere",
+    musicHint: "Choose an audio file from your device, or continue in silence.",
+    chooseTrack: "Choose local audio", noTrack: "No soundtrack selected",
+    skip: "Skip for now", play: "Play preview", enter: "Open WinGlass",
+    home: "Overview", system: "My system", startup: "Startup apps", optimize: "Optimize",
+    gaming: "Gaming", cleaner: "Cleanup", security: "Security", settings: "Appearance",
+    welcome: "Welcome back", subtitle: "Your Windows, at a glance.",
+    refresh: "Refresh report", overview: "System overview", processor: "Processor",
+    graphics: "Graphics", memory: "Memory", storage: "Storage", drives: "Drives",
+    free: "free", loading: "Reading system information…", updated: "Inventory updated",
+    notAvailable: "Not available", startupTitle: "Startup applications",
+    startupHint: "Read-only inventory. Nothing is disabled or removed.",
+    loadStartup: "Load startup list", noStartup: "No startup entries were returned.",
+    themes: "Glass themes", themesHint: "Choose the atmosphere used across WinGlass.",
+    algae: "Algae", void: "Void", obsidian: "Obsidian", emerald: "Emerald",
+    blood: "Blood Red", language: "Language", resetIntro: "Show welcome screen again",
+    reset: "Show intro", notReady: "This feature is being built for the next milestone.",
+    safety: "Safety first", safetyHint: "No system changes are applied in this preview. Future tweaks will show their impact, save the previous value, and offer undo.",
+    optimizeTitle: "Windows optimization", optimizeHint: "Understand and tune Windows with reversible actions.",
+    gamingTitle: "Gaming toolkit", gamingHint: "Inspect game libraries and graphics upscalers safely.",
+    cleanerTitle: "Smart cleanup", cleanerHint: "Review reclaimable space before anything is removed.",
+    securityTitle: "Security center", securityHint: "Review findings before quarantine. Defender stays enabled.",
+    readOnly: "READ ONLY", computer: "Computer", windows: "Windows", used: "used",
+    noData: "No data returned", failed: "Could not read system information",
+    nav: "NAVIGATION", inventory: "LIVE SYSTEM INVENTORY", pageSettings: "PERSONALIZE",
+    local: "LOCAL • PRIVATE • REVERSIBLE", version: "V2.0.0 DEV"
+  },
+  fa: {
+    tagline: "ویندوزی آرام‌تر، مرتب‌تر و شفاف‌تر.", chooseLanguage: "زبان برنامه را انتخاب کن",
+    hint: "بعداً هم از تنظیمات می‌توانی تغییرش بدهی.", english: "English", persian: "فارسی",
+    next: "ادامه", atmosphere: "حال‌وهوای برنامه را انتخاب کن",
+    musicHint: "یک فایل موسیقی از دستگاه خودت انتخاب کن یا بی‌موسیقی ادامه بده.",
+    chooseTrack: "انتخاب موسیقی از دستگاه", noTrack: "هنوز موسیقی انتخاب نشده",
+    skip: "فعلاً رد شو", play: "پخش نمونه", enter: "ورود به WinGlass",
+    home: "نمای کلی", system: "مشخصات سیستم", startup: "برنامه‌های شروع ویندوز",
+    optimize: "بهینه‌سازی", gaming: "گیمینگ", cleaner: "پاک‌سازی", security: "امنیت",
+    settings: "ظاهر برنامه", welcome: "خوش آمدی", subtitle: "نگاهی سریع به وضعیت ویندوزت.",
+    refresh: "به‌روزرسانی گزارش", overview: "نمای کلی سیستم", processor: "پردازنده",
+    graphics: "کارت گرافیک", memory: "حافظه RAM", storage: "درایوها", drives: "درایوها",
+    free: "خالی", loading: "در حال خواندن اطلاعات سیستم…", updated: "اطلاعات سیستم به‌روز شد",
+    notAvailable: "در دسترس نیست", startupTitle: "برنامه‌های شروع ویندوز",
+    startupHint: "فقط فهرست‌برداری؛ هیچ موردی غیرفعال یا حذف نمی‌شود.",
+    loadStartup: "دریافت فهرست برنامه‌ها", noStartup: "موردی از برنامه‌های شروع دریافت نشد.",
+    themes: "تم‌های شیشه‌ای", themesHint: "حال‌وهوای دلخواه WinGlass را انتخاب کن.",
+    algae: "جلبک", void: "وید", obsidian: "آبسیدین", emerald: "زمردی",
+    blood: "قرمز خونین", language: "زبان", resetIntro: "نمایش دوباره صفحه شروع",
+    reset: "بازگشت به شروع", notReady: "این بخش در مرحله بعدی توسعه فعال می‌شود.",
+    safety: "امنیت در اولویت", safetyHint: "در این پیش‌نمایش هیچ تغییری در ویندوز اعمال نمی‌شود. هر تنظیم آینده قبل از اجرا اثرش را نشان می‌دهد، مقدار قبلی را ذخیره می‌کند و راه بازگشت خواهد داشت.",
+    optimizeTitle: "بهینه‌سازی ویندوز", optimizeHint: "ویندوز را با تغییرات قابل‌بازگشت بررسی و تنظیم کن.",
+    gamingTitle: "ابزارهای گیمینگ", gamingHint: "کتابخانه بازی و فناوری‌های ارتقای تصویر را امن بررسی کن.",
+    cleanerTitle: "پاک‌سازی هوشمند", cleanerHint: "قبل از حذف هر چیزی، فضای قابل آزادسازی را ببین.",
+    securityTitle: "مرکز امنیت", securityHint: "یافته‌ها را بررسی کن؛ Defender همیشه روشن می‌ماند.",
+    readOnly: "فقط خواندنی", computer: "رایانه", windows: "ویندوز",
+    used: "استفاده‌شده", noData: "اطلاعاتی دریافت نشد",
+    failed: "خواندن اطلاعات سیستم ممکن نشد", nav: "ناوبری",
+    inventory: "گزارش زنده سیستم", pageSettings: "شخصی‌سازی",
+    local: "محلی • خصوصی • قابل‌بازگشت", version: "نسخهٔ توسعه ۲"
+  }
+};
+
+function tr(key: keyof typeof words.en): string {
+  return words[lang][key] || words.en[key];
+}
+function setLang(value: Lang) {
+  lang = value;
+  localStorage.setItem("wg-lang", value);
+  document.documentElement.lang = value;
+  document.documentElement.dir = value === "fa" ? "rtl" : "ltr";
+}
+function setTheme(value: Theme) {
+  theme = value;
+  localStorage.setItem("wg-theme", value);
+  document.documentElement.dataset.theme = value;
+  document.querySelectorAll<HTMLButtonElement>("[data-theme]").forEach((el) => {
+    el.classList.toggle("selected", el.dataset.theme === value);
+  });
+}
+function htmlEscape(value: string): string {
+  return value.replace(/[&<>"']/g, (c) => {
+    const map: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    return map[c] || c;
+  });
+}
+function bytes(value?: number): string {
+  if (!value || !Number.isFinite(value)) return "—";
+  if (value < 1024) return value + " B";
+  const gb = value / 1024 ** 3;
+  return gb > 1024 ? (gb / 1024).toFixed(1) + " TB" : gb.toFixed(1) + " GB";
+}
+
+function showLanguage() {
+  setLang(lang);
+  app.innerHTML =
+    '<main class="welcome-shell"><div class="orb orb-a"></div><div class="orb orb-b"></div>' +
+    '<section class="welcome-card glass"><div class="brand"><div class="mark">W</div><span>WINGLASS <small>2.0</small></span></div>' +
+    '<div class="welcome-copy"><div class="eyebrow">WINDOWS, REIMAGINED</div><h1>' + tr("tagline") +
+    '</h1><p>' + tr("chooseLanguage") + '</p><div class="language-grid">' +
+    '<button class="language-choice ' + (lang === "en" ? "selected" : "") + '" data-lang="en"><span class="flag">EN</span><strong>English</strong><small>Left to right</small></button>' +
+    '<button class="language-choice ' + (lang === "fa" ? "selected" : "") + '" data-lang="fa"><span class="flag">فا</span><strong>فارسی</strong><small>راست‌چین</small></button></div>' +
+    '<p class="muted">' + tr("hint") + '</p><button class="primary wide" id="lang-next">' + tr("next") + ' <span>→</span></button></div>' +
+    '<footer>BUILT WITH RUST + TAURI <span>01 / 02</span></footer></section></main>';
+  app.querySelectorAll<HTMLButtonElement>("[data-lang]").forEach((button) => {
+    button.addEventListener("click", () => { setLang(button.dataset.lang as Lang); showLanguage(); });
+  });
+  document.querySelector("#lang-next")?.addEventListener("click", showSoundtrack);
+}
+function showSoundtrack() {
+  app.innerHTML =
+    '<main class="welcome-shell"><div class="orb orb-a"></div><div class="orb orb-b"></div>' +
+    '<section class="welcome-card glass"><div class="brand"><div class="mark">W</div><span>WINGLASS <small>2.0</small></span></div>' +
+    '<div class="welcome-copy"><div class="eyebrow">A PERSONAL TOUCH</div><h1>' + tr("atmosphere") +
+    '</h1><p>' + tr("musicHint") + '</p><label class="file-drop" for="audio-file"><span class="music-icon">♫</span><strong>' +
+    tr("chooseTrack") + '</strong><small id="audio-name">' + htmlEscape(audioName || tr("noTrack")) + '</small></label>' +
+    '<input id="audio-file" class="hidden" type="file" accept="audio/*" /><audio id="audio-player" controls class="audio-control"></audio>' +
+    '<div class="sound-actions"><button class="secondary" id="music-preview">' + tr("play") + '</button><button class="text-button" id="skip">' +
+    tr("skip") + '</button></div><button class="primary wide" id="enter">' + tr("enter") + ' <span>→</span></button></div>' +
+    '<footer>YOUR DEVICE. YOUR MUSIC. <span>02 / 02</span></footer></section></main>';
+  player = document.querySelector<HTMLAudioElement>("#audio-player");
+  if (player && audioUrl) player.src = audioUrl;
+  document.querySelector<HTMLInputElement>("#audio-file")?.addEventListener("change", (event) => {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    audioUrl = URL.createObjectURL(file);
+    audioName = file.name;
+    const label = document.querySelector<HTMLElement>("#audio-name");
+    if (label) label.textContent = audioName;
+    if (player) { player.src = audioUrl; player.play().catch(() => undefined); }
+  });
+  document.querySelector("#music-preview")?.addEventListener("click", () => {
+    if (!player || !player.src) { document.querySelector<HTMLInputElement>("#audio-file")?.click(); return; }
+    if (player.paused) player.play().catch(() => undefined); else player.pause();
+  });
+  document.querySelector("#skip")?.addEventListener("click", enterDashboard);
+  document.querySelector("#enter")?.addEventListener("click", enterDashboard);
+}
+function enterDashboard() {
+  if (player && !player.paused) player.pause();
+  localStorage.setItem("wg-intro-complete", "yes");
+  renderDashboard();
+  void loadSystem();
+}
+function nav(id: string, label: string, icon: string) {
+  return '<button class="nav-item ' + (page === id ? "active" : "") + '" data-page="' + id + '"><span>' + icon + '</span>' + label + '</button>';
+}
+function renderDashboard() {
+  setLang(lang);
+  setTheme(theme);
+  app.innerHTML =
+    '<div class="app-shell"><aside class="sidebar glass"><div class="brand side-brand"><div class="mark">W</div><span>WINGLASS <small>2.0</small></span></div>' +
+    '<div class="nav-caption">' + tr("nav") + '</div><nav>' +
+    nav("home", tr("home"), "◫") + nav("system", tr("system"), "⌘") + nav("startup", tr("startup"), "◴") +
+    '<div class="nav-separator"></div>' + nav("optimize", tr("optimize"), "✧") + nav("gaming", tr("gaming"), "⌁") +
+    nav("cleaner", tr("cleaner"), "◌") + nav("security", tr("security"), "⬡") + '<div class="nav-separator"></div>' +
+    nav("settings", tr("settings"), "⚙") + '</nav><div class="sidebar-bottom"><i></i><div><strong>' + tr("safety") +
+    '</strong><small>' + tr("local") + '</small></div></div></aside><main class="main"><header class="topbar">' +
+    '<div class="crumb">WINGLASS <span>/</span> <b id="crumb"></b></div><div class="top-actions"><span class="version">' +
+    tr("version") + '</span><button class="lang-toggle" id="lang-toggle">' + (lang === "fa" ? "EN" : "فا") +
+    '</button><div class="avatar">W</div></div></header><section id="content" class="content"></section></main></div>';
+  app.querySelectorAll<HTMLButtonElement>("[data-page]").forEach((button) => {
+    button.addEventListener("click", () => {
+      page = button.dataset.page || "home";
+      renderDashboard();
+      if (page === "system") void loadSystem();
+      if (page === "startup") void loadStartup();
+    });
+  });
+  document.querySelector("#lang-toggle")?.addEventListener("click", () => {
+    setLang(lang === "en" ? "fa" : "en"); renderDashboard();
+  });
+  renderPage();
+}
+function stat(label: string, value: string, glyph: string) {
+  return '<article class="glass stat"><div class="stat-top"><span>' + htmlEscape(label) + '</span><b>' + glyph +
+    '</b></div><strong>' + htmlEscape(value) + '</strong><small>' + tr("inventory") + '</small></article>';
+}
+function themeCard(key: Theme, label: string, hint: string) {
+  return '<button class="glass theme-card ' + (theme === key ? "selected" : "") + '" data-theme="' + key +
+    '"><span class="theme-swatch ' + key + '"></span><strong>' + label + '</strong><small>' + hint + '</small></button>';
+}
+function renderPage() {
+  const host = document.querySelector<HTMLElement>("#content");
+  if (!host) return;
+  const titles: Record<string, [string, string]> = {
+    home: [tr("welcome"), tr("subtitle")],
+    system: [tr("system"), tr("overview")],
+    startup: [tr("startupTitle"), tr("startupHint")],
+    optimize: [tr("optimizeTitle"), tr("optimizeHint")],
+    gaming: [tr("gamingTitle"), tr("gamingHint")],
+    cleaner: [tr("cleanerTitle"), tr("cleanerHint")],
+    security: [tr("securityTitle"), tr("securityHint")],
+    settings: [tr("themes"), tr("themesHint")]
+  };
+  const title = titles[page] || titles.home;
+  const crumb = document.querySelector<HTMLElement>("#crumb");
+  if (crumb) crumb.textContent = title[0];
+  const heading = '<div class="heading"><div><div class="eyebrow">WIN + FLOW</div><h1>' + title[0] +
+    '</h1><p>' + title[1] + '</p></div>';
+  if (page === "home") {
+    host.innerHTML = heading + '<button class="primary" id="refresh">' + tr("refresh") + ' ↻</button></div>' +
+      '<div class="hero glass"><div><small>YOUR CONTROL ROOM</small><h2>' + tr("overview") +
+      '</h2><p>' + tr("safetyHint") + '</p></div><div class="hero-mark">W</div></div>' +
+      '<div class="section-title"><h2>' + tr("overview") + '</h2><span id="report-status">' + tr("loading") +
+      '</span></div><div class="stats" id="stats">' + stat("CPU", "—", "◈") + stat("GPU", "—", "▱") +
+      stat(tr("memory"), "—", "▤") + '</div><div class="lower-grid"><div class="glass panel"><h3>' +
+      tr("storage") + '</h3><div id="drives">' + tr("loading") + '</div></div><div class="glass panel"><h3>' +
+      tr("safety") + '</h3><p>' + tr("safetyHint") + '</p><div class="pill-row"><span>✓ Defender stays on</span><span>✓ Undo-first</span></div></div></div>';
+  } else if (page === "system") {
+    host.innerHTML = heading + '<button class="primary" id="refresh">' + tr("refresh") + ' ↻</button></div><div id="system-detail" class="glass panel detail">' + tr("loading") + '</div>';
+  } else if (page === "startup") {
+    host.innerHTML = heading + '<button class="primary" id="startup-refresh">' + tr("loadStartup") + ' ↻</button></div><div class="glass panel" id="startup-list">' +
+      tr("loading") + '</div>';
+  } else if (page === "settings") {
+    host.innerHTML = heading + '</div><div class="theme-grid">' +
+      themeCard("algae", tr("algae"), "Seaweed green") + themeCard("void", tr("void"), "Deep violet") +
+      themeCard("obsidian", tr("obsidian"), "Glass charcoal") + themeCard("emerald", tr("emerald"), "Forest green") +
+      themeCard("blood", tr("blood"), "Crimson red") + '</div><div class="glass panel settings-panel"><div><h3>' +
+      tr("language") + '</h3><p>' + tr("hint") + '</p></div><button class="secondary" id="language-setting">' +
+      (lang === "fa" ? "English" : "فارسی") + '</button><div class="settings-divider"></div><div><h3>' +
+      tr("resetIntro") + '</h3><p>First-run welcome experience</p></div><button class="secondary" id="reset-intro">' +
+      tr("reset") + '</button></div>';
+    host.querySelectorAll<HTMLButtonElement>("[data-theme]").forEach((button) => {
+      button.addEventListener("click", () => setTheme(button.dataset.theme as Theme));
+    });
+    document.querySelector("#language-setting")?.addEventListener("click", () => {
+      setLang(lang === "en" ? "fa" : "en"); renderDashboard();
+    });
+    document.querySelector("#reset-intro")?.addEventListener("click", showLanguage);
+  } else {
+    host.innerHTML = heading + '</div><div class="glass placeholder"><div class="placeholder-icon">✧</div><h2>' +
+      tr("notReady") + '</h2><p>' + tr("safetyHint") + '</p><span>NEXT DEVELOPMENT MILESTONE</span></div>';
+  }
+  document.querySelector("#refresh")?.addEventListener("click", () => void loadSystem());
+  document.querySelector("#startup-refresh")?.addEventListener("click", () => void loadStartup());
+}
+async function loadSystem() {
+  const status = document.querySelector<HTMLElement>("#report-status");
+  if (status) status.textContent = tr("loading");
+  try {
+    snapshot = await invoke<Snapshot>("get_system_snapshot");
+    if (status) status.textContent = tr("updated");
+    if (page === "home") updateHome();
+    if (page === "system") updateSystemPage();
+  } catch (error) {
+    if (status) status.textContent = tr("failed") + ": " + String(error);
+    const panel = document.querySelector<HTMLElement>("#system-detail");
+    if (panel) panel.textContent = tr("failed") + ": " + String(error);
+  }
+}
+function updateHome() {
+  if (!snapshot) return;
+  const stats = document.querySelector<HTMLElement>("#stats");
+  if (stats) {
+    const gpu = Array.isArray(snapshot.gpu) ? snapshot.gpu.join(", ") : (snapshot.gpu || tr("notAvailable"));
+    stats.innerHTML = stat(tr("processor"), snapshot.cpu || "—", "◈") +
+      stat(tr("graphics"), gpu, "▱") +
+      stat(tr("memory"), bytes((snapshot.ramTotalBytes || 0) - (snapshot.ramFreeBytes || 0)) +
+      " / " + bytes(snapshot.ramTotalBytes), "▤");
+  }
+  const driveHost = document.querySelector<HTMLElement>("#drives");
+  if (driveHost) driveHost.innerHTML = (snapshot.drives || []).map((drive) => {
+    const usedPercent = drive.totalBytes ? Math.round((drive.totalBytes - drive.freeBytes) * 100 / drive.totalBytes) : 0;
+    return '<div class="drive-row"><div><b>' + htmlEscape(drive.name) + '</b><span>' +
+      bytes(drive.freeBytes) + ' ' + tr("free") + '</span></div><div class="meter"><i style="width:' +
+      usedPercent + '%"></i></div></div>';
+  }).join("") || tr("noData");
+}
+function updateSystemPage() {
+  if (!snapshot) return;
+  const host = document.querySelector<HTMLElement>("#system-detail");
+  if (!host) return;
+  const gpu = Array.isArray(snapshot.gpu) ? snapshot.gpu.join("<br>") : (snapshot.gpu || "—");
+  host.innerHTML = '<div class="detail-grid"><div><small>' + tr("computer").toUpperCase() + '</small><b>' +
+    htmlEscape(snapshot.computer || "—") + '</b></div><div><small>' + tr("windows").toUpperCase() +
+    '</small><b>' + htmlEscape(snapshot.os || "—") + '</b><span>Build ' + htmlEscape(snapshot.build || "—") +
+    ' · ' + htmlEscape(snapshot.version || "—") + '</span></div><div><small>' + tr("processor").toUpperCase() +
+    '</small><b>' + htmlEscape(snapshot.cpu || "—") + '</b></div><div><small>' + tr("graphics").toUpperCase() +
+    '</small><b>' + gpu + '</b></div><div><small>' + tr("memory").toUpperCase() + '</small><b>' +
+    bytes(snapshot.ramTotalBytes) + '</b><span>' + bytes(snapshot.ramFreeBytes) + ' ' + tr("free") +
+    '</span></div></div><h3>' + tr("drives") + '</h3>' + (snapshot.drives || []).map((drive) =>
+      '<div class="drive-row"><div><b>' + htmlEscape(drive.name) + '</b><span>' + bytes(drive.freeBytes) +
+      ' / ' + bytes(drive.totalBytes) + '</span></div></div>').join("");
+}
+async function loadStartup() {
+  const host = document.querySelector<HTMLElement>("#startup-list");
+  if (host) host.textContent = tr("loading");
+  try {
+    const result = await invoke<StartupItem[] | StartupItem | null>("get_startup_items");
+    const items = Array.isArray(result) ? result : result ? [result] : [];
+    if (!host) return;
+    host.innerHTML = items.length ? items.map((item) =>
+      '<article class="startup-row"><div class="startup-icon">↗</div><div><b>' +
+      htmlEscape(item.Name || "Unknown") + '</b><p>' + htmlEscape(item.Command || "") +
+      '</p><small>' + htmlEscape(item.Location || "") + ' · ' + htmlEscape(item.User || "") +
+      '</small></div><span class="read-tag">' + tr("readOnly") + '</span></article>'
+    ).join("") : tr("noStartup");
+  } catch (error) {
+    if (host) host.textContent = tr("failed") + ": " + String(error);
+  }
+}
+setTheme(theme);
+if (localStorage.getItem("wg-intro-complete") === "yes") {
+  renderDashboard();
+  void loadSystem();
+} else {
+  showLanguage();
+}
