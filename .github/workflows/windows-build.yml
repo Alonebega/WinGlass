@@ -1,0 +1,52 @@
+name: Windows build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore .\src\WinGlass.App\WinGlass.App.csproj -r win-x64
+
+      - name: Build x64
+        run: dotnet build .\src\WinGlass.App\WinGlass.App.csproj -c Release -p:Platform=x64 -r win-x64 --no-restore
+
+      - name: Publish self-contained x64 application
+        run: dotnet publish .\src\WinGlass.App\WinGlass.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -o .\artifacts\win-x64 --no-restore
+
+      - name: Verify executable exists
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path .\artifacts\win-x64\WinGlass.exe -ErrorAction Stop
+          if ((Get-Item $exe).Length -lt 1024) { throw 'WinGlass.exe is unexpectedly small.' }
+          Write-Host "Executable: $exe"
+
+      - name: Package Windows application
+        shell: pwsh
+        run: |
+          Compress-Archive -Path .\artifacts\win-x64\* -DestinationPath .\artifacts\WinGlass-win-x64.zip -Force
+
+      - name: Upload publish artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinGlass-win-x64
+          path: artifacts/WinGlass-win-x64.zip
+          if-no-files-found: error
+          retention-days: 14

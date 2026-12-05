@@ -1,0 +1,6 @@
+{
+  "format": "WinGlass-Local-SHA256-v1",
+  "updatedUtc": "2026-12-05T00:00:00Z",
+  "sha256": [],
+  "note": "No live malware feed is bundled. Import only hash indicators from a trusted, authenticated source. Heuristic detections are not proof of malware."
+}

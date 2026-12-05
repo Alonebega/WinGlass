@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>WinGlass — System Care Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="ambient ambient-c"></div>
+  <div class="app-shell">
+    <aside class="sidebar glass-panel">
+      <div class="brand-row">
+        <div class="brand-mark"><span class="brand-core"></span></div>
+        <div><div class="brand-name">WinGlass</div><div class="brand-sub" data-i18n="brandSub">استودیوی مراقبت از سیستم</div></div>
+      </div>
+      <div class="side-label" data-i18n="workspace">فضای کار</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-nav="dashboard"><span class="nav-icon">◈</span><span data-i18n="navDashboard">داشبورد</span></button>
+        <button class="nav-item" data-nav="security"><span class="nav-icon">⬡</span><span data-i18n="navSecurity">امنیت و اسکن</span><span class="nav-dot"></span></button>
+        <button class="nav-item" data-nav="optimizer"><span class="nav-icon">✧</span><span data-i18n="navOptimizer">بهینه‌ساز ویندوز</span></button>
+        <button class="nav-item" data-nav="gaming"><span class="nav-icon">⌁</span><span data-i18n="navGaming">مرکز بازی</span></button>
+        <button class="nav-item" data-nav="apps"><span class="nav-icon">▦</span><span data-i18n="navApps">به‌روزرسانی برنامه‌ها</span></button>
+        <button class="nav-item" data-nav="drivers"><span class="nav-icon">◉</span><span data-i18n="navDrivers">درایورها</span></button>
+        <button class="nav-item" data-nav="cleanup"><span class="nav-icon">⌫</span><span data-i18n="navCleanup">پاک‌سازی امن</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button class="nav-item" data-nav="settings"><span class="nav-icon">⚙</span><span data-i18n="navSettings">تنظیمات</span></button>
+        <div class="sidebar-status"><span class="status-led"></span><span data-i18n="localEngine">موتور محلی فعال</span></div>
+        <div class="version-label">WIN­GLASS / BETA 0.1.0</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumbs"><span class="crumb-muted">WinGlass</span><span class="crumb-sep">/</span><strong id="pageCrumb" data-i18n="navDashboard">داشبورد</strong></div>
+        <div class="top-actions">
+          <div class="system-chip"><span class="status-led"></span><span id="osSummary">Windows · Loading</span></div>
+          <button class="language-toggle" id="languageToggle"><span class="lang-globe">◎</span><span id="languageLabel">English</span></button>
+          <div class="avatar">WG</div>
+        </div>
+      </header>
+
+      <section class="page active" id="page-dashboard">
+        <div class="hero-row">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="overview">نمای کلی سیستم</span></div>
+            <h1><span data-i18n="welcome">سلام، سیستم آمادهٔ بررسی است.</span><span class="title-glow">✦</span></h1>
+            <p class="hero-copy" data-i18n="welcomeCopy">وضعیت سخت‌افزار، امنیت و سلامت ویندوز را از یک پنل کنترل کن.</p>
+          </div>
+          <button class="primary-button" id="refreshSystem"><span>↻</span><span data-i18n="refreshSystem">شناسایی دوبارهٔ سیستم</span></button>
+        </div>
+
+        <div class="metrics-grid">
+          <article class="metric-card glass-card hover-light"><div class="metric-top"><span data-i18n="metricCpu">پردازنده</span><span class="metric-icon">⌘</span></div><div class="metric-value small-value" id="cpuMetric">در حال شناسایی…</div><div class="metric-foot" data-i18n="hardwareDetected">مشخصات سخت‌افزار</div></article>
+          <article class="metric-card glass-card hover-light"><div class="metric-top"><span data-i18n="metricGpu">گرافیک</span><span class="metric-icon">◉</span></div><div class="metric-value small-value" id="gpuMetric">در حال شناسایی…</div><div class="metric-foot" data-i18n="gpuDetected">کارت گرافیک شناسایی‌شده</div></article>
+          <article class="metric-card glass-card hover-light"><div class="metric-top"><span data-i18n="metricRam">حافظهٔ RAM</span><span class="metric-icon">▤</span></div><div class="metric-value" id="ramMetric">—</div><div class="metric-foot" data-i18n="installedMemory">حافظهٔ نصب‌شده</div></article>
+          <article class="metric-card glass-card hover-light"><div class="metric-top"><span data-i18n="metricSecurity">امنیت محلی</span><span class="metric-icon">⬡</span></div><div class="metric-value"><span class="metric-status" data-i18n="readyState">آماده</span></div><div class="metric-foot" data-i18n="scanOnDemand">اسکن فقط با فرمان شما</div></article>
+        </div>
+
+        <div class="section-heading"><div><h2 data-i18n="controlCenter">مرکز کنترل</h2><p data-i18n="controlCenterCopy">هر ابزار فقط با تأیید شما تغییر ایجاد می‌کند.</p></div><span class="section-tag">LIVE MODULES</span></div>
+        <div class="feature-grid">
+          <article class="feature-card glass-card hover-light security-feature" data-open="security"><div class="feature-icon security-icon">⬡</div><div class="feature-kicker" data-i18n="protection">محافظت</div><h3 data-i18n="securityTitle">اسکن امنیتی اختصاصی</h3><p data-i18n="securityCopy">تحلیل هش، امضا و الگوهای مشکوک؛ قرنطینه فقط با اجازهٔ شما.</p><div class="feature-link"><span data-i18n="openModule">ورود به ابزار</span><b>↗</b></div></article>
+          <article class="feature-card glass-card hover-light optimize-feature" data-open="optimizer"><div class="feature-icon optimize-icon">✧</div><div class="feature-kicker" data-i18n="performance">کارایی</div><h3 data-i18n="optimizerTitle">بهینه‌ساز هوشمند</h3><p data-i18n="optimizerCopy">تنظیمات کم‌خطر، نقطهٔ بازیابی و امکان بازگردانی تغییرات.</p><div class="feature-link"><span data-i18n="openModule">ورود به ابزار</span><b>↗</b></div></article>
+          <article class="feature-card glass-card hover-light gaming-feature" data-open="gaming"><div class="feature-icon gaming-icon">⌁</div><div class="feature-kicker" data-i18n="gaming">گیمینگ</div><h3 data-i18n="gameTitle">مرکز بازی و Upscaling</h3><p data-i18n="gameCopy">شناسایی DLSS، FSR، XeSS و فایل‌های Runtime داخل پوشهٔ بازی.</p><div class="feature-link"><span data-i18n="openModule">ورود به ابزار</span><b>↗</b></div></article>
+          <article class="feature-card glass-card hover-light cleanup-feature" data-open="cleanup"><div class="feature-icon cleanup-icon">⌫</div><div class="feature-kicker" data-i18n="cleanup">پاک‌سازی</div><h3 data-i18n="cleanupTitle">پاک‌سازی کنترل‌شده</h3><p data-i18n="cleanupCopy">پیش‌نمایش حجم فایل‌های موقت و حذف انتخابی بدون دست‌کاری فایل بازی‌ها.</p><div class="feature-link"><span data-i18n="openModule">ورود به ابزار</span><b>↗</b></div></article>
+        </div>
+
+        <div class="lower-grid">
+          <section class="glass-card drive-card"><div class="card-heading"><div><h3 data-i18n="driveHealth">سلامت درایوها</h3><p data-i18n="driveCopy">ظرفیت و فضای آزاد هر درایو ثابت</p></div><span class="heading-glyph">▱</span></div><div id="driveList" class="drive-list"><div class="empty-line" data-i18n="loadingDrives">در حال خواندن درایوها…</div></div></section>
+          <section class="glass-card system-card"><div class="card-heading"><div><h3 data-i18n="systemProfile">پروفایل سیستم</h3><p data-i18n="systemProfileCopy">نسخهٔ ویندوز و وضعیت دسترسی</p></div><span class="heading-glyph">◫</span></div><div class="profile-list"><div><span data-i18n="windowsEdition">نسخهٔ ویندوز</span><strong id="windowsEdition">—</strong></div><div><span data-i18n="windowsBuild">Build</span><strong id="windowsBuild">—</strong></div><div><span data-i18n="adminAccess">دسترسی مدیر</span><strong id="adminState">—</strong></div></div></section>
+        </div>
+      </section>
+
+      <section class="page" id="page-security">
+        <div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="securityCenter">مرکز امنیت</span></div><h1 data-i18n="securityTitle">اسکن امنیتی اختصاصی</h1><p data-i18n="securityPageCopy">موتور محلی WinGlass فایل‌های اجرایی و اسکریپت‌ها را بررسی می‌کند. نتیجهٔ مشکوک به‌معنای اثبات ویروس نیست.</p></div><div class="security-orb">⬡</div></div>
+        <div class="notice warning-notice"><strong data-i18n="importantNote">نکتهٔ مهم</strong><span data-i18n="securityDisclaimer">این موتور جایگزین آنتی‌ویروس آزمایشگاهی یا پایگاه ابری تهدیدات نیست. امضای فایل و الگوهای رفتاری ممکن است هشدار اشتباه بدهند؛ Defender ویندوز دست‌کاری نمی‌شود.</span></div>
+        <div class="scan-actions-grid">
+          <article class="glass-card scan-card"><div class="scan-symbol">⌕</div><h3 data-i18n="quickScan">اسکن سریع</h3><p data-i18n="quickScanCopy">پوشه‌های موقت، دانلودها، دسکتاپ و Startup.</p><button class="primary-button full-button" id="quickScan"><span>⌕</span><span data-i18n="startQuickScan">شروع اسکن سریع</span></button></article>
+          <article class="glass-card scan-card"><div class="scan-symbol scan-symbol-blue">⌖</div><h3 data-i18n="fullScan">اسکن کامل</h3><p data-i18n="fullScanCopy">بررسی فایل‌های اجرایی و اسکریپت‌ها در همهٔ درایوهای ثابت؛ ممکن است طول بکشد.</p><button class="secondary-button full-button" id="fullScan"><span>⌖</span><span data-i18n="startFullScan">شروع اسکن کامل</span></button></article>
+        </div>
+        <div class="glass-card results-card"><div class="card-heading"><div><h3 data-i18n="scanResults">نتایج اسکن</h3><p id="scanSummary" data-i18n="noScanYet">هنوز اسکن اجرا نشده است.</p><p id="ruleCount" class="rule-count">۰ هش محلی بارگذاری شده</p></div><div class="heading-actions"><button class="tiny-button" id="importRules" data-i18n="importRules">ورود پایگاه هش</button><span class="results-count" id="findingCount">0</span></div></div><div id="scanResults" class="table-wrap empty-state" data-i18n="resultsWillAppear">نتایج پس از پایان اسکن اینجا نمایش داده می‌شوند.</div></div>
+        <div class="glass-card results-card"><div class="card-heading"><div><h3 data-i18n="persistenceTitle">بررسی اجرای خودکار</h3><p data-i18n="persistenceCopy">ورودی‌های Run و Scheduled Tasks بررسی می‌شوند؛ این بخش چیزی را غیرفعال یا حذف نمی‌کند.</p></div><button class="secondary-button" id="inspectPersistence" data-i18n="inspectPersistence">بررسی Startup و Taskها</button></div><div id="persistenceList" class="simple-list empty-state" data-i18n="persistenceEmpty">هنوز بررسی اجرا نشده است.</div></div>
+        <div class="glass-card quarantine-card"><div class="card-heading"><div><h3 data-i18n="quarantine">قرنطینهٔ قابل‌بازیابی</h3><p data-i18n="quarantineCopy">فایل‌ها حذف نمی‌شوند؛ می‌توانید آن‌ها را به مسیر قبلی بازگردانید.</p></div><button class="tiny-button" id="refreshQuarantine" data-i18n="refresh">به‌روزرسانی</button></div><div id="quarantineList" class="simple-list empty-state" data-i18n="quarantineEmpty">فایلی در قرنطینه نیست.</div></div>
+      </section>
+
+      <section class="page" id="page-optimizer">
+        <div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="systemTuning">تنظیم سیستم</span></div><h1 data-i18n="optimizerTitle">بهینه‌ساز هوشمند ویندوز</h1><p data-i18n="optimizerPageCopy">فقط تنظیمات مشخص و قابل‌بازگشت. هیچ سرویس حیاتی یا برنامهٔ پیش‌فرضی بی‌اجازه حذف نمی‌شود.</p></div><div class="security-orb optimize-orb">✧</div></div>
+        <div class="notice info-notice"><strong data-i18n="restorePointTitle">Restore Point اجباری</strong><span data-i18n="restorePointCopy">پیش از اعمال تغییرات، باید با دسترسی Administrator یک نقطهٔ بازیابی ویندوز ساخته شود. اگر ساخت آن شکست بخورد، تغییرات اعمال نمی‌شوند.</span></div>
+        <div class="glass-card tweak-card"><div class="card-heading"><div><h3 data-i18n="availableTweaks">تنظیمات در دسترس</h3><p data-i18n="selectTweaks">هر مورد را جداگانه انتخاب کنید.</p></div><span class="section-tag">REVERSIBLE SETTINGS</span></div><div id="tweakList" class="check-list"><div class="empty-line" data-i18n="loadingSettings">در حال دریافت تنظیمات…</div></div><div class="card-actions"><button class="primary-button" id="applyTweaks"><span>✓</span><span data-i18n="applySelected">اعمال موارد انتخاب‌شده</span></button><button class="secondary-button" id="restoreTweaks"><span>↶</span><span data-i18n="restorePrevious">بازگردانی آخرین تغییرات</span></button></div></div>
+      </section>
+
+      <section class="page" id="page-gaming">
+        <div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="gamingCenter">مرکز گیمینگ</span></div><h1 data-i18n="gameTitle">مرکز بازی و Upscaling</h1><p data-i18n="gamePageCopy">پوشهٔ بازی را معرفی کن تا فایل‌های DLSS، FSR، XeSS و Runtimeهای گرافیکی شناسایی شوند.</p></div><div class="security-orb game-orb">⌁</div></div>
+        <div class="game-select-panel glass-card"><div class="game-folder-art">▣</div><div class="game-folder-text"><h3 data-i18n="selectGameFolder">انتخاب پوشهٔ بازی</h3><p data-i18n="gameFolderCopy">بعد از بررسی، پوشه به‌طور خودکار محافظت می‌شود و فایل‌هایش هرگز از طریق WinGlass قرنطینه یا حذف نمی‌شوند.</p><div id="selectedGameFolder" class="path-label" data-i18n="noFolderSelected">هنوز پوشه‌ای انتخاب نشده است.</div></div><div class="game-actions"><button class="primary-button" id="pickGameFolder"><span>＋</span><span data-i18n="chooseFolder">انتخاب پوشه</span></button><button class="secondary-button" id="inspectGame" disabled><span>⌕</span><span data-i18n="analyzeFiles">تحلیل فایل‌ها</span></button></div></div>
+        <div class="game-control-row"><button class="secondary-button" id="enableGameMode"><span>⌁</span><span data-i18n="enableGameMode">فعال‌سازی Game Mode</span></button><button class="secondary-button" id="enablePowerPlan"><span>⚡</span><span data-i18n="enableHighPower">فعال‌سازی High performance</span></button><button class="tiny-button" id="restorePowerPlan" data-i18n="restorePower">بازگردانی پلن قبلی</button></div><div class="vendor-links"><button class="vendor-link" data-source="dlss">NVIDIA DLSS ↗</button><button class="vendor-link" data-source="fsr">AMD FSR ↗</button><button class="vendor-link" data-source="xess">Intel XeSS ↗</button></div>
+        <div class="glass-card results-card"><div class="card-heading"><div><h3 data-i18n="gameComponents">اجزای شناسایی‌شده</h3><p data-i18n="gameComponentsCopy">نسخه، امضا و هش فایل؛ بدون جایگزینی خودکار DLLها.</p></div></div><div id="gameFiles" class="table-wrap empty-state" data-i18n="gameResultsEmpty">یک پوشهٔ بازی انتخاب و تحلیل کنید.</div></div>
+      </section>
+
+      <section class="page" id="page-apps">
+        <div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="softwareHub">مرکز نرم‌افزار</span></div><h1 data-i18n="navApps">به‌روزرسانی برنامه‌ها</h1><p data-i18n="appsPageCopy">بررسی نسخه‌های جدید با WinGet؛ ابتدا فهرست را ببین، سپس نصب را تأیید کن.</p></div><div class="security-orb apps-orb">▦</div></div>
+        <div class="notice info-notice"><strong data-i18n="updateNoteTitle">به‌روزرسانی کنترل‌شده</strong><span data-i18n="updateNoteCopy">فقط بسته‌های شناخته‌شده توسط منبع WinGet نمایش داده می‌شوند. نصب‌کننده‌ها ممکن است پنجرهٔ جداگانه یا راه‌اندازی مجدد بخواهند.</span></div>
+        <div class="glass-card results-card"><div class="card-heading"><div><h3 data-i18n="availableUpdates">به‌روزرسانی‌های موجود</h3><p id="updateSummary" data-i18n="checkUpdatesHint">برای دریافت فهرست، بررسی را بزنید.</p></div><button class="primary-button" id="checkUpdates"><span>↻</span><span data-i18n="checkUpdates">بررسی به‌روزرسانی‌ها</span></button></div><div id="updatesList" class="table-wrap empty-state" data-i18n="updatesEmpty">فهرستی دریافت نشده است.</div><div class="card-actions"><button class="secondary-button" id="upgradeAll" disabled><span>⇧</span><span data-i18n="upgradeAll">به‌روزرسانی همهٔ موارد</span></button></div></div>
+      </section>
+
+      <section class="page" id="page-drivers">
+        <div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="deviceCenter">مرکز سخت‌افزار</span></div><h1 data-i18n="navDrivers">درایورها</h1><p data-i18n="driversPageCopy">سازنده و نسخهٔ فعلی درایورهای گرافیک را بخوان و به منبع رسمی سازنده برو.</p></div><div class="security-orb driver-orb">◉</div></div>
+        <div class="notice warning-notice"><strong data-i18n="driverSafetyTitle">ایمنی درایورها</strong><span data-i18n="driverSafetyCopy">نصب خودکار یک درایور عمومی برای همهٔ مدل‌ها خطرناک است. WinGlass مدل و نسخه را نشان می‌دهد؛ دریافت و نصب از Windows Update یا سایت رسمی سازنده انجام می‌شود.</span></div>
+        <div class="glass-card results-card"><div class="card-heading"><div><h3 data-i18n="graphicsDrivers">درایورهای نصب‌شده شناسایی‌شده</h3><p data-i18n="graphicsDriversCopy">اطلاعات از سیستم محلی خوانده می‌شود.</p></div><button class="tiny-button" id="refreshDrivers" data-i18n="refresh">به‌روزرسانی</button></div><div id="driverList" class="simple-list empty-state" data-i18n="driversEmpty">اطلاعاتی دریافت نشده است.</div><div class="vendor-grid"><button class="vendor-card" data-source="amd"><span class="vendor-brand">AMD</span><span data-i18n="amdOfficial">صفحهٔ رسمی درایور AMD</span><b>↗</b></button><button class="vendor-card" data-source="nvidia"><span class="vendor-brand">NVIDIA</span><span data-i18n="nvidiaOfficial">صفحهٔ رسمی درایور NVIDIA</span><b>↗</b></button><button class="vendor-card" data-source="intel"><span class="vendor-brand">INTEL</span><span data-i18n="intelOfficial">ابزار رسمی Intel DSA</span><b>↗</b></button></div><div class="card-actions"><button class="secondary-button" id="openOptionalUpdates"><span>↗</span><span data-i18n="windowsOptionalDrivers">درایورهای اختیاری Windows Update</span></button><button class="secondary-button" id="openWindowsUpdate"><span>↗</span><span data-i18n="windowsUpdate">باز کردن Windows Update</span></button></div></div>
+      </section>
+
+      <section class="page" id="page-cleanup">
+        <div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="safeMaintenance">نگهداری امن</span></div><h1 data-i18n="cleanupTitle">پاک‌سازی کنترل‌شده</h1><p data-i18n="cleanupPageCopy">حجم فایل‌های موقت را ببین و فقط موارد انتخاب‌شده را پاک کن.</p></div><div class="security-orb cleanup-orb">⌫</div></div>
+        <div class="notice warning-notice"><strong data-i18n="cleanupWarningTitle">چه چیزهایی پاک نمی‌شوند؟</strong><span data-i18n="cleanupWarningCopy">پوشه‌های بازی، فایل‌های شخصی، Windows.old، پوشهٔ نصب برنامه‌ها و کش‌های سیستمی حساس عمداً هدف پاک‌سازی نیستند.</span></div>
+        <div class="glass-card results-card"><div class="card-heading"><div><h3 data-i18n="cleanupCandidates">موارد قابل پاک‌سازی</h3><p data-i18n="cleanupCandidateCopy">ابتدا پیش‌نمایش حجم و تعداد فایل‌ها.</p></div><button class="primary-button" id="previewCleanup"><span>⌕</span><span data-i18n="previewCleanup">اسکن فایل‌های زائد</span></button></div><div id="cleanupList" class="check-list empty-state" data-i18n="cleanupEmpty">برای مشاهدهٔ فایل‌های موقت، اسکن را اجرا کنید.</div><div class="card-actions"><button class="secondary-button" id="runCleanup" disabled><span>⌫</span><span data-i18n="cleanSelected">پاک کردن انتخاب‌ها</span></button></div></div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="preferences">ترجیحات</span></div><h1 data-i18n="navSettings">تنظیمات</h1><p data-i18n="settingsPageCopy">زبان برنامه و پوشه‌هایی که باید از هرگونه قرنطینه محفوظ بمانند.</p></div><div class="security-orb settings-orb">⚙</div></div>
+        <div class="glass-card results-card"><div class="card-heading"><div><h3 data-i18n="protectedFolders">پوشه‌های محافظت‌شده</h3><p data-i18n="protectedFoldersCopy">پیشنهاد می‌شود مسیر نصب همهٔ بازی‌هایت را اینجا اضافه کنی.</p></div><button class="primary-button" id="addProtectedFolder"><span>＋</span><span data-i18n="addFolder">افزودن پوشه</span></button></div><div id="protectedList" class="simple-list empty-state" data-i18n="protectedEmpty">پوشه‌ای اضافه نشده است.</div></div>
+        <div class="glass-card about-card"><div class="brand-mark"><span class="brand-core"></span></div><div><h3>WinGlass Beta 0.1.0</h3><p data-i18n="aboutCopy">ابزار محلی و تأییدمحور برای مراقبت، نگهداری و بررسی سیستم Windows. برای اجرای عملیات سیستمی ممکن است دسترسی مدیر لازم باشد.</p></div></div>
+      </section>
+
+      <footer class="footer"><span>© 2026 WinGlass Studio</span><span data-i18n="footerSafety">کنترل نهایی همیشه دست کاربر است.</span><span class="footer-version">BUILD 0.1.0</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="busyOverlay" class="busy-overlay"><div class="busy-card glass-panel"><div class="spinner"></div><h3 id="busyTitle">در حال انجام…</h3><p id="busySubtitle">لطفاً پنجره را نبندید.</p></div></div>
+  <script src="app.js"></script>
+</body>
+</html>
