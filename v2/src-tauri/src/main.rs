@@ -356,6 +356,22 @@ $perUpdate = $install.GetUpdateResult(0)
 }
 
 #[tauri::command]
+fn open_official_driver_page(vendor: String) -> Result<Value, String> {
+    let url = match vendor.as_str() {
+        "amd-rx5700xt" => "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-5000-series/amd-radeon-rx-5700-xt.html",
+        "amd" => "https://www.amd.com/en/support/download/drivers.html",
+        "nvidia" => "https://www.nvidia.com/en-us/software/nvidia-app/",
+        "intel" => "https://www.intel.com/content/www/us/en/support/detect.html",
+        _ => return Err("Unsupported driver vendor. Only official vendor destinations are allowed.".to_string()),
+    };
+    hidden_command("explorer.exe")
+        .arg(url)
+        .spawn()
+        .map_err(|error| format!("Could not open the official driver page: {error}"))?;
+    Ok(json!({ "success": true, "vendor": vendor, "url": url }))
+}
+
+#[tauri::command]
 fn get_driver_inventory() -> Result<Value, String> {
     let script = r#"
 $items = @(Get-CimInstance Win32_PnPSignedDriver |
@@ -1012,6 +1028,7 @@ fn main() {
             run_defender_custom_scan,
             get_driver_inventory,
             get_available_driver_updates,
+            open_official_driver_page,
             install_driver_update,
             get_app_updates,
             upgrade_app,
