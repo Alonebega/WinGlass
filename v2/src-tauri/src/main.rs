@@ -635,6 +635,116 @@ fn inspect_game_folder(path: String) -> Result<Value, String> {
     }))
 }
 
+
+fn run_powercfg(args: &[&str]) -> Result<String, String> {
+    let output = hidden_command("powercfg.exe")
+        .args(args)
+        .output()
+        .map_err(|error| format!("Could not start powercfg.exe: {error}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "powercfg failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+fn is_guid(value: &str) -> bool {
+    value.len() == 36
+        && value.bytes().enumerate().all(|(i, c)| {
+            if [8, 13, 18, 23].contains(&i) { c == b'-' } else { c.is_ascii_hexdigit() }
+        })
+}
+
+fn power_plan_backup_path() -> Result<PathBuf, String> {
+    let local = env::var_os("LOCALAPPDATA")
+        .ok_or_else(|| "LOCALAPPDATA is not available.".to_string())?;
+    Ok(PathBuf::from(local).join("WinGlass").join("Backups").join("power-plan.txt"))
+}
+
+#[tauri::command]
+fn get_power_plan_status() -> Result<Value, String> {
+    let active = run_powercfg(&["/getactivescheme"])?;
+    let available = run_powercfg(&["/list"])?;
+    let active_guid = active
+        .split_whitespace()
+        .map(|part| part.trim_matches(|c: char| !c.is_ascii_hexdigit() && c != '-'))
+        .find(|part| is_guid(part))
+        .ok_or_else(|| format!("Could not read the active Windows power scheme: {active}"))?;
+    let backup_available = power_plan_backup_path()?.is_file();
+    Ok(json!({
+        "activeText": active,
+        "activeGuid": active_guid,
+        "availableText": available,
+        "backupAvailable": backup_available
+    }))
+}
+
+#[tauri::command]
+fn set_power_plan(scheme_id: String, confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("The power plan change was not confirmed.".to_string());
+    }
+    const ALLOWED: [&str; 3] = [
+        "381b4222-f694-41f0-9685-ff5bb260df2e",
+        "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+        "a1841308-3541-4fab-bc81-f71556f20b4a",
+    ];
+    let normalized = scheme_id.to_ascii_lowercase();
+    if !ALLOWED.contains(&normalized.as_str()) {
+        return Err("This Windows power scheme is not supported by WinGlass.".to_string());
+    }
+    let available = run_powercfg(&["/list"])?;
+    if !available.to_ascii_lowercase().contains(&normalized) {
+        return Err("This power scheme is not installed on this PC. WinGlass will not create or replace power schemes automatically.".to_string());
+    }
+
+    let current = run_powercfg(&["/getactivescheme"])?;
+    let current_guid = current
+        .split_whitespace()
+        .map(|part| part.trim_matches(|c: char| !c.is_ascii_hexdigit() && c != '-'))
+        .find(|part| is_guid(part))
+        .ok_or_else(|| format!("Could not read the current power scheme: {current}"))?
+        .to_string();
+
+    let backup_path = power_plan_backup_path()?;
+    if !backup_path.is_file() {
+        let parent = backup_path.parent().ok_or_else(|| "Backup path is invalid.".to_string())?;
+        fs::create_dir_all(parent).map_err(|error| format!("Could not create power plan backup folder: {error}"))?;
+        fs::write(&backup_path, &current_guid).map_err(|error| format!("Could not save the previous power plan: {error}"))?;
+    }
+    run_powercfg(&["/setactive", &normalized])?;
+    let updated = run_powercfg(&["/getactivescheme"])?;
+    Ok(json!({
+        "success": true,
+        "message": updated,
+        "previousSaved": current_guid
+    }))
+}
+
+#[tauri::command]
+fn restore_power_plan(confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("Restoring the previous power plan was not confirmed.".to_string());
+    }
+    let backup_path = power_plan_backup_path()?;
+    let saved = fs::read_to_string(&backup_path)
+        .map_err(|error| format!("No saved power plan is available: {error}"))?;
+    let guid = saved.trim().to_ascii_lowercase();
+    if !is_guid(&guid) {
+        return Err("The saved power plan identity is invalid. No settings were changed.".to_string());
+    }
+    let available = run_powercfg(&["/list"])?;
+    if !available.to_ascii_lowercase().contains(&guid) {
+        return Err("The previously active power plan is no longer installed. The backup was kept.".to_string());
+    }
+    run_powercfg(&["/setactive", &guid])?;
+    fs::remove_file(&backup_path).map_err(|error| format!("Power plan was restored, but the backup could not be removed: {error}"))?;
+    let updated = run_powercfg(&["/getactivescheme"])?;
+    Ok(json!({ "success": true, "message": updated }))
+}
+
 #[tauri::command]
 fn get_game_mode_status() -> Result<Value, String> {
     let script = r#"
@@ -826,6 +936,9 @@ fn main() {
             clean_temp_files,
             inspect_game_folder,
             get_game_mode_status,
+            get_power_plan_status,
+            set_power_plan,
+            restore_power_plan,
             enable_game_mode,
             restore_game_mode,
             get_windows_appearance_status,
