@@ -5,7 +5,7 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const MAX_SCAN_DEPTH: usize = 6;
 const MAX_SCANNED_FILES: usize = 30_000;
@@ -408,7 +408,7 @@ fn inspect_game_files(root: &Path, depth: usize, results: &mut Vec<Value>, visit
                     "path": entry.path().display().to_string(),
                     "category": category,
                     "sizeBytes": metadata.len(),
-                    "modified": metadata.modified().ok().and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok()).map(|d| d.as_secs())
+                    "modified": metadata.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs())
                 }));
             }
         }
