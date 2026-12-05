@@ -517,10 +517,14 @@ function Read-Dword($name) {
 $apps = Read-Dword 'AppsUseLightTheme'
 $system = Read-Dword 'SystemUsesLightTheme'
 $transparency = Read-Dword 'EnableTransparency'
+$darkMode = $null
+if ($null -ne $apps -and $null -ne $system) { $darkMode = ([int]$apps -eq 0 -and [int]$system -eq 0) }
+$transparencyEnabled = $null
+if ($null -ne $transparency) { $transparencyEnabled = ([int]$transparency -eq 1) }
 $backup = Join-Path $env:LOCALAPPDATA 'WinGlass\Backups\windows-appearance.json'
 [pscustomobject]@{
-  darkMode = if ($null -eq $apps -or $null -eq $system) { $null } else { ([int]$apps -eq 0 -and [int]$system -eq 0) }
-  transparency = if ($null -eq $transparency) { $null } else { ([int]$transparency -eq 1) }
+  darkMode = $darkMode
+  transparency = $transparencyEnabled
   backupAvailable = (Test-Path $backup)
 } | ConvertTo-Json -Compress
 "#;
