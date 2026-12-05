@@ -41,7 +41,7 @@ const words = {
     algae: "Algae", void: "Void", obsidian: "Obsidian", emerald: "Emerald",
     blood: "Blood Red", language: "Language", resetIntro: "Show welcome screen again",
     reset: "Show intro", notReady: "This feature is being built for the next milestone.",
-    drivers: "Drivers", apps: "App updates", defender: "Microsoft Defender",
+    drivers: "Drivers", vendorDriverTools: "Official graphics driver tools", openVendorDriverPage: "Open official page", vendorDriverHint: "For the newest GPU-specific package, use the hardware maker’s official updater. WinGlass never downloads drivers from third-party mirrors.", amdSupport: "AMD Software / Adrenalin", nvidiaSupport: "NVIDIA App", intelSupport: "Intel Driver & Support Assistant", noVendorGpu: "No supported GPU vendor was detected.", apps: "App updates", defender: "Microsoft Defender",
     volume: "Music volume", browseFile: "Browse file", browseFolder: "Browse folder", chooseGameFolder: "Choose game folder",
     windowsAppearance: "Windows appearance", windowsAppearanceHint: "Apply Windows dark mode and transparency for the current user. Previous values are saved for undo.",
     applyAppearance: "Apply dark mode + transparency", restoreAppearance: "Restore previous appearance",
@@ -100,7 +100,7 @@ const words = {
     algae: "جلبک", void: "وید", obsidian: "آبسیدین", emerald: "زمردی",
     blood: "قرمز خونین", language: "زبان", resetIntro: "نمایش دوباره صفحه شروع",
     reset: "بازگشت به شروع", notReady: "این بخش در مرحله بعدی توسعه فعال می‌شود.",
-    drivers: "درایورها", apps: "به‌روزرسانی برنامه‌ها", defender: "مایکروسافت دیفندر",
+    drivers: "درایورها", vendorDriverTools: "ابزارهای رسمی درایور کارت گرافیک", openVendorDriverPage: "بازکردن صفحه رسمی", vendorDriverHint: "برای دریافت جدیدترین بسته مخصوص GPU از ابزار رسمی سازنده استفاده کن. WinGlass درایورها را از سایت‌های واسطه نمی‌گیرد.", amdSupport: "AMD Software / Adrenalin", nvidiaSupport: "NVIDIA App", intelSupport: "Intel Driver & Support Assistant", noVendorGpu: "سازندهٔ کارت گرافیک پشتیبانی‌شده تشخیص داده نشد.", apps: "به‌روزرسانی برنامه‌ها", defender: "مایکروسافت دیفندر",
     volume: "صدای موسیقی", browseFile: "انتخاب فایل", browseFolder: "انتخاب پوشه", chooseGameFolder: "انتخاب پوشه بازی",
     windowsAppearance: "ظاهر ویندوز", windowsAppearanceHint: "حالت تاریک و جلوه‌های شفافیت ویندوز را برای همین کاربر فعال می‌کند؛ مقادیر قبلی برای بازگشت ذخیره می‌شوند.",
     applyAppearance: "اعمال حالت تاریک و شفافیت", restoreAppearance: "بازگردانی ظاهر قبلی",
@@ -343,6 +343,8 @@ function renderPage() {
       ' ↻</button><button class="primary" id="check-driver-updates">' + tr("checkDriverUpdates") + ' ↓</button></div></div>' +
       '<div class="glass panel feature-panel"><h3>' + tr("availableDriverUpdates") + '</h3><p>' + tr("driverUpdatesHint") +
       '</p><div id="driver-updates" class="results-block">' + tr("loading") + '</div></div>' +
+      '<div class="glass panel feature-panel"><h3>' + tr("vendorDriverTools") + '</h3><p>' + tr("vendorDriverHint") +
+      '</p><div id="vendor-driver-tools" class="action-row">' + tr("loading") + '</div></div>' +
       '<div class="section-title"><h3>' + tr("installedDrivers") + '</h3><span>' + tr("driverLimit") + '</span></div>' +
       '<div id="driver-list" class="glass panel list-panel">' + tr("loading") + '</div>';
   } else if (page === "apps") {
@@ -406,7 +408,7 @@ function renderPage() {
   document.querySelector("#restore-windows-appearance")?.addEventListener("click", () => void restoreWindowsAppearance());
   if (page === "home" || page === "system") void loadSystem();
   if (page === "startup") void loadStartup();
-  if (page === "drivers") void loadDrivers();
+  if (page === "drivers") { void loadDrivers(); void loadVendorDriverTools(); }
   if (page === "apps") void loadAppUpdates();
   if (page === "optimize") { void loadGameMode(); void loadPowerPlan(); }
   if (page === "security") void loadSecurity();
@@ -685,6 +687,52 @@ async function installDriverUpdate(updateId: string, revision: number) {
     await loadDrivers();
     await loadDriverUpdates();
   } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+
+
+async function loadVendorDriverTools() {
+  const host = document.querySelector<HTMLElement>("#vendor-driver-tools");
+  if (!host) return;
+  host.textContent = tr("loading");
+  try {
+    const system = await invoke<Snapshot>("get_system_snapshot");
+    const names = Array.isArray(system?.gpu) ? system.gpu : [String(system?.gpu || "")];
+    const devices = names.map((value) => value.toLowerCase());
+    const vendors: Array<{ id: string; label: string }> = [];
+    if (devices.some((name) => name.includes("amd") || name.includes("radeon"))) {
+      const isRx5700 = devices.some((name) => name.includes("rx 5700 xt") || name.includes("5700 xt"));
+      vendors.push({ id: isRx5700 ? "amd-rx5700xt" : "amd", label: tr("amdSupport") });
+    }
+    if (devices.some((name) => name.includes("nvidia") || name.includes("geforce") || name.includes("quadro"))) {
+      vendors.push({ id: "nvidia", label: tr("nvidiaSupport") });
+    }
+    if (devices.some((name) => name.includes("intel") || name.includes("arc"))) {
+      vendors.push({ id: "intel", label: tr("intelSupport") });
+    }
+    if (!vendors.length) {
+      host.textContent = tr("noVendorGpu");
+      return;
+    }
+    host.innerHTML = vendors.map((vendor) =>
+      '<button class="secondary" data-driver-vendor="' + htmlEscape(vendor.id) + '">' +
+      htmlEscape(vendor.label) + ' ↗</button>'
+    ).join("");
+    host.querySelectorAll<HTMLButtonElement>("[data-driver-vendor]").forEach((button) => {
+      button.addEventListener("click", () => void openVendorDriverPage(button.dataset.driverVendor || ""));
+    });
+  } catch (error) {
+    host.textContent = String(error);
+  }
+}
+async function openVendorDriverPage(vendor: string) {
+  try {
+    const result = await invoke<any>("open_official_driver_page", { vendor });
+    const host = document.querySelector<HTMLElement>("#vendor-driver-tools");
+    if (host && !result?.success) host.textContent = tr("failed");
+  } catch (error) {
+    const host = document.querySelector<HTMLElement>("#vendor-driver-tools");
     if (host) host.textContent = String(error);
   }
 }
