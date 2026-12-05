@@ -59,7 +59,7 @@ const words = {
     cleanNow: "Clean selected folder", confirmClean: "Delete eligible old temporary files from this location?",
     cleanupUnavailable: "Folder is not available", files: "Files", size: "Size",
     cleanupResult: "Cleanup finished", driversHint: "Signed Plug and Play driver inventory. WinGlass never installs drivers silently.",
-    refreshDrivers: "Refresh driver list", manufacturer: "Manufacturer", driverVersion: "Driver version",
+    refreshDrivers: "Refresh installed list", checkDriverUpdates: "Check for driver updates", availableDriverUpdates: "Windows Update driver updates", driverUpdatesHint: "Find driver packages matched to this PC through Microsoft Windows Update. Review each package before installing.", installDriver: "Install this driver", confirmInstallDriver: "Install this driver using Windows Update? Administrator permission may be required and Windows may ask for a restart.", noDriverUpdates: "Windows Update found no applicable driver updates.", installedDrivers: "Installed driver inventory", manufacturer: "Manufacturer", driverVersion: "Driver version", rebootRequired: "Restart required to finish the driver update.",
     driverDate: "Driver date", appsHint: "Check updates through WinGet. Review package IDs and confirm each update individually.",
     checkUpdates: "Check for updates", packageId: "WinGet package ID", updateApp: "Update this app",
     confirmUpdate: "Run the selected WinGet update?", updateOutput: "WinGet output",
@@ -117,7 +117,7 @@ const words = {
     cleanNow: "پاک‌سازی پوشه انتخاب‌شده", confirmClean: "فایل‌های موقت قدیمی این مسیر حذف شوند؟",
     cleanupUnavailable: "پوشه در دسترس نیست", files: "تعداد فایل", size: "حجم",
     cleanupResult: "پاک‌سازی تمام شد", driversHint: "فهرست درایورهای امضاشدهٔ Plug and Play؛ WinGlass هیچ درایوری را بی‌اجازه نصب نمی‌کند.",
-    refreshDrivers: "به‌روزرسانی فهرست درایورها", manufacturer: "سازنده", driverVersion: "نسخه درایور",
+    refreshDrivers: "نوسازی فهرست نصب‌شده", checkDriverUpdates: "جست‌وجوی به‌روزرسانی درایورها", availableDriverUpdates: "درایورهای پیشنهادی Windows Update", driverUpdatesHint: "درایورهای سازگار با همین رایانه از مسیر رسمی Windows Update پیدا می‌شوند؛ هر مورد را پیش از نصب بررسی کن.", installDriver: "نصب این درایور", confirmInstallDriver: "این درایور از طریق Windows Update نصب شود؟ ممکن است اجرای برنامه با دسترسی Administrator و راه‌اندازی مجدد ویندوز لازم باشد.", noDriverUpdates: "Windows Update درایور جدیدی برای این دستگاه پیدا نکرد.", installedDrivers: "فهرست درایورهای نصب‌شده", manufacturer: "سازنده", driverVersion: "نسخه درایور", rebootRequired: "برای تکمیل نصب درایور باید ویندوز را راه‌اندازی مجدد کنی.",
     driverDate: "تاریخ درایور", appsHint: "به‌روزرسانی‌ها را با WinGet بررسی کن؛ شناسه برنامه‌ها را ببین و هر مورد را جداگانه تأیید کن.",
     checkUpdates: "بررسی به‌روزرسانی‌ها", packageId: "شناسه بسته WinGet", updateApp: "به‌روزرسانی این برنامه",
     confirmUpdate: "به‌روزرسانی انتخاب‌شده با WinGet اجرا شود؟", updateOutput: "خروجی WinGet",
@@ -325,8 +325,12 @@ function renderPage() {
     host.innerHTML = heading + '</div><div id="cleanup-list" class="cleanup-grid"><div class="glass panel">' +
       tr("loading") + '</div></div><pre id="cleanup-result" class="output-block"></pre>';
   } else if (page === "drivers") {
-    host.innerHTML = heading + '<button class="primary" id="refresh-drivers">' + tr("refreshDrivers") +
-      ' ↻</button></div><div id="driver-list" class="glass panel list-panel">' + tr("loading") + '</div>';
+    host.innerHTML = heading + '<div class="action-row"><button class="secondary" id="refresh-drivers">' + tr("refreshDrivers") +
+      ' ↻</button><button class="primary" id="check-driver-updates">' + tr("checkDriverUpdates") + ' ↓</button></div></div>' +
+      '<div class="glass panel feature-panel"><h3>' + tr("availableDriverUpdates") + '</h3><p>' + tr("driverUpdatesHint") +
+      '</p><div id="driver-updates" class="results-block">' + tr("loading") + '</div></div>' +
+      '<div class="section-title"><h3>' + tr("installedDrivers") + '</h3><span>' + tr("driverLimit") + '</span></div>' +
+      '<div id="driver-list" class="glass panel list-panel">' + tr("loading") + '</div>';
   } else if (page === "apps") {
     host.innerHTML = heading + '<button class="primary" id="check-app-updates">' + tr("checkUpdates") +
       ' ↻</button></div><div class="glass panel feature-panel"><h3>' + tr("updateOutput") +
@@ -368,6 +372,7 @@ function renderPage() {
   document.querySelector("#refresh")?.addEventListener("click", () => void loadSystem());
   document.querySelector("#startup-refresh")?.addEventListener("click", () => void loadStartup());
   document.querySelector("#refresh-drivers")?.addEventListener("click", () => void loadDrivers());
+  document.querySelector("#check-driver-updates")?.addEventListener("click", () => void loadDriverUpdates());
   document.querySelector("#check-app-updates")?.addEventListener("click", () => void loadAppUpdates());
   document.querySelector("#enable-game-mode")?.addEventListener("click", () => void enableGameMode());
   document.querySelector("#restore-game-mode")?.addEventListener("click", () => void restoreGameMode());
@@ -541,6 +546,57 @@ async function cleanTarget(targetId: string) {
     if (resultHost) resultHost.textContent = String(error);
   }
 }
+
+async function loadDriverUpdates() {
+  const host = document.querySelector<HTMLElement>("#driver-updates");
+  if (!host) return;
+  host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("get_available_driver_updates");
+    const updates = Array.isArray(result?.updates) ? result.updates : [];
+    if (!updates.length) {
+      host.textContent = tr("noDriverUpdates");
+      return;
+    }
+    host.innerHTML = updates.map((item: any) =>
+      '<article class="driver-row"><div><strong>' + htmlEscape(String(item.title || "Windows driver update")) +
+      '</strong><small>' + htmlEscape(String(item.description || "").slice(0, 250)) + '</small></div>' +
+      '<div><span>' + htmlEscape(String(item.updateId || "")) + '</span><small>' +
+      htmlEscape(String(item.maxDownloadBytes ? bytes(item.maxDownloadBytes) : "")) + '</small></div>' +
+      '<button class="secondary" data-install-driver="' + htmlEscape(String(item.updateId || "")) +
+      '" data-revision="' + htmlEscape(String(item.revision ?? 0)) + '">' + tr("installDriver") + '</button></article>'
+    ).join("");
+    host.querySelectorAll<HTMLButtonElement>("[data-install-driver]").forEach((button) => {
+      button.addEventListener("click", () => {
+        void installDriverUpdate(button.dataset.installDriver || "", Number(button.dataset.revision || "0"));
+      });
+    });
+  } catch (error) {
+    host.textContent = String(error);
+  }
+}
+
+async function installDriverUpdate(updateId: string, revision: number) {
+  if (!updateId || !Number.isInteger(revision) || revision < 0) return;
+  if (!window.confirm(tr("confirmInstallDriver"))) return;
+  const host = document.querySelector<HTMLElement>("#driver-updates");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("install_driver_update", {
+      updateId, revision, confirmed: true
+    });
+    if (host) {
+      host.textContent = result?.success
+        ? (String(result?.title || tr("installDriver")) + " — " + (result?.rebootRequired ? tr("rebootRequired") : tr("updated")))
+        : String(result?.message || tr("failed"));
+    }
+    await loadDrivers();
+    await loadDriverUpdates();
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+
 async function loadDrivers() {
   const host = document.querySelector<HTMLElement>("#driver-list");
   if (!host) return;
