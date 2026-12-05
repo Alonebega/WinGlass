@@ -285,6 +285,32 @@ function renderPage() {
   } else if (page === "startup") {
     host.innerHTML = heading + '<button class="primary" id="startup-refresh">' + tr("loadStartup") + ' ↻</button></div><div class="glass panel" id="startup-list">' +
       tr("loading") + '</div>';
+  } else if (page === "security") {
+    host.innerHTML = heading + '</div><div class="glass panel feature-panel"><h2>' + tr("defender") +
+      '</h2><p>' + tr("defenderHint") + '</p><div id="defender-status" class="status-block">' +
+      tr("loading") + '</div><div class="action-row"><button class="primary" id="quick-scan">' +
+      tr("quickScan") + '</button></div><div class="settings-divider"></div><label class="field-label">' +
+      tr("scanFolder") + '</label><input id="scan-path" class="text-field" placeholder="' +
+      tr("pathPlaceholder") + '"><button class="secondary" id="custom-scan">' + tr("scanNow") +
+      '</button><pre id="security-result" class="output-block"></pre></div>';
+  } else if (page === "cleaner") {
+    host.innerHTML = heading + '</div><div id="cleanup-list" class="cleanup-grid"><div class="glass panel">' +
+      tr("loading") + '</div></div><pre id="cleanup-result" class="output-block"></pre>';
+  } else if (page === "drivers") {
+    host.innerHTML = heading + '<button class="primary" id="refresh-drivers">' + tr("refreshDrivers") +
+      ' ↻</button></div><div id="driver-list" class="glass panel list-panel">' + tr("loading") + '</div>';
+  } else if (page === "apps") {
+    host.innerHTML = heading + '<button class="primary" id="check-app-updates">' + tr("checkUpdates") +
+      ' ↻</button></div><div class="glass panel feature-panel"><h3>' + tr("updateOutput") +
+      '</h3><pre id="app-update-output" class="output-block">' + tr("loading") + '</pre><div class="settings-divider"></div>' +
+      '<label class="field-label">' + tr("packageId") + '</label><input id="package-id" class="text-field" placeholder="Vendor.AppName">' +
+      '<button class="secondary" id="upgrade-app">' + tr("updateApp") + '</button><pre id="upgrade-result" class="output-block"></pre></div>';
+  } else if (page === "gaming") {
+    host.innerHTML = heading + '</div><div class="glass panel feature-panel"><label class="field-label">' +
+      tr("gameFolder") + '</label><input id="game-folder" class="text-field" placeholder="' +
+      tr("folderPlaceholder") + '"><button class="primary" id="inspect-game">' +
+      tr("inspectFolder") + '</button><div id="game-results" class="results-block">' +
+      tr("readOnlyNote") + '</div></div>';
   } else if (page === "settings") {
     host.innerHTML = heading + '</div><div class="theme-grid">' +
       themeCard("algae", tr("algae"), "Seaweed green") + themeCard("void", tr("void"), "Deep violet") +
@@ -307,6 +333,14 @@ function renderPage() {
   }
   document.querySelector("#refresh")?.addEventListener("click", () => void loadSystem());
   document.querySelector("#startup-refresh")?.addEventListener("click", () => void loadStartup());
+  document.querySelector("#refresh-drivers")?.addEventListener("click", () => void loadDrivers());
+  document.querySelector("#check-app-updates")?.addEventListener("click", () => void loadAppUpdates());
+  document.querySelector("#quick-scan")?.addEventListener("click", () => void startQuickScan());
+  document.querySelector("#custom-scan")?.addEventListener("click", () => void startCustomScan());
+  document.querySelector("#inspect-game")?.addEventListener("click", () => void inspectGame());
+  document.querySelector("#upgrade-app")?.addEventListener("click", () => void upgradeSelectedApp());
+  if (page === "security") void loadSecurity();
+  if (page === "cleaner") void loadCleanup();
 }
 async function loadSystem() {
   const status = document.querySelector<HTMLElement>("#report-status");
