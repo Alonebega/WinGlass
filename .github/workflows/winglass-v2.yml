@@ -1,0 +1,43 @@
+name: WinGlass V2 Windows Installer
+
+on:
+  push:
+    branches:
+      - v2-rust-tauri
+    paths:
+      - "v2/**"
+      - ".github/workflows/winglass-v2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: v2/package-lock.json
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Install frontend dependencies
+        working-directory: v2
+        run: npm install
+      - name: Build Windows installer
+        working-directory: v2
+        run: npm run tauri build
+      - name: Upload single setup executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinGlass-V2-Setup-x64
+          path: v2/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 30
