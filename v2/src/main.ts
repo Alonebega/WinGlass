@@ -52,7 +52,7 @@ const words = {
     enableGameMode: "Enable Game Mode", restoreGameMode: "Undo / restore previous value", gameModeStatus: "Current Game Mode setting",
     confirmEnableGameMode: "Enable Windows Game Mode? WinGlass will save the previous value so you can undo it.",
     confirmRestoreGameMode: "Restore the Game Mode value saved before WinGlass changed it?",
-    defenderHint: "Uses the protection already included with Windows. WinGlass does not replace or disable Defender.",
+    defenderHint: "WinGlass requests scans from Microsoft Defender and displays its recent detection history. Defender remains responsible for blocking and quarantining threats; WinGlass is not a separate antivirus engine.", defenderHistory: "Recent Defender detection history", refreshDetections: "Refresh history", noDetections: "Defender returned no recent detection records.", detectionAction: "Defender action succeeded", detectionTime: "Detection time", threatId: "Threat ID", detectionResources: "Affected resources", historyUnavailable: "Detection history is unavailable on this Windows installation.",
     antivirus: "Antivirus protection", realtime: "Real-time protection", quickScan: "Start quick scan",
     scanFolder: "Scan a file or folder", pathPlaceholder: "Enter a full file or folder path",
     scanNow: "Scan with Defender", confirmScan: "Start a Microsoft Defender scan now?",
@@ -74,7 +74,7 @@ const words = {
     optimizeTitle: "Windows optimization", optimizeHint: "Understand and tune Windows with reversible actions.",
     gamingTitle: "Gaming toolkit", gamingHint: "Inspect game libraries and graphics upscalers safely.",
     cleanerTitle: "Smart cleanup", cleanerHint: "Review reclaimable space before anything is removed.",
-    securityTitle: "Security center", securityHint: "Review findings before quarantine. Defender stays enabled.",
+    securityTitle: "Security center", securityHint: "Run scans and review the detection history reported by Microsoft Defender.",
     readOnly: "READ ONLY", computer: "Computer", windows: "Windows", used: "used",
     noData: "No data returned", failed: "Could not read system information",
     nav: "NAVIGATION", inventory: "LIVE SYSTEM INVENTORY", pageSettings: "PERSONALIZE",
@@ -111,7 +111,7 @@ const words = {
     enableGameMode: "فعال‌کردن Game Mode", restoreGameMode: "لغو و بازگرداندن مقدار قبلی", gameModeStatus: "وضعیت فعلی Game Mode",
     confirmEnableGameMode: "حالت بازی ویندوز فعال شود؟ مقدار قبلی ذخیره می‌شود تا بتوانی برگردانی.",
     confirmRestoreGameMode: "مقدار Game Mode که قبل از تغییر ذخیره شده بود بازگردانده شود؟",
-    defenderHint: "از محافظت داخلی ویندوز استفاده می‌کند. WinGlass جایگزین Defender نیست و آن را خاموش نمی‌کند.",
+    defenderHint: "WinGlass اسکن را به Microsoft Defender می‌سپارد و سوابق شناسایی اخیر آن را نمایش می‌دهد. مسدودسازی و قرنطینه تهدیدها وظیفه Defender است؛ WinGlass موتور آنتی‌ویروس مستقل نیست.", defenderHistory: "سوابق شناسایی اخیر Defender", refreshDetections: "نوسازی سوابق", noDetections: "Defender سابقه شناسایی تازه‌ای برنگرداند.", detectionAction: "اقدام Defender موفق بود", detectionTime: "زمان شناسایی", threatId: "شناسه تهدید", detectionResources: "منابع تحت تأثیر", historyUnavailable: "سوابق شناسایی در این نسخه ویندوز در دسترس نیست.",
     antivirus: "محافظت آنتی‌ویروس", realtime: "محافظت بلادرنگ", quickScan: "شروع اسکن سریع",
     scanFolder: "اسکن فایل یا پوشه", pathPlaceholder: "مسیر کامل فایل یا پوشه را وارد کن",
     scanNow: "اسکن با Defender", confirmScan: "اسکن Microsoft Defender همین حالا شروع شود؟",
@@ -133,7 +133,7 @@ const words = {
     optimizeTitle: "بهینه‌سازی ویندوز", optimizeHint: "ویندوز را با تغییرات قابل‌بازگشت بررسی و تنظیم کن.",
     gamingTitle: "ابزارهای گیمینگ", gamingHint: "کتابخانه بازی و فناوری‌های ارتقای تصویر را امن بررسی کن.",
     cleanerTitle: "پاک‌سازی هوشمند", cleanerHint: "قبل از حذف هر چیزی، فضای قابل آزادسازی را ببین.",
-    securityTitle: "مرکز امنیت", securityHint: "یافته‌ها را بررسی کن؛ Defender همیشه روشن می‌ماند.",
+    securityTitle: "مرکز امنیت", securityHint: "اسکن را اجرا کن و سوابق شناسایی Microsoft Defender را بررسی کن.",
     readOnly: "فقط خواندنی", computer: "رایانه", windows: "ویندوز",
     used: "استفاده‌شده", noData: "اطلاعاتی دریافت نشد",
     failed: "خواندن اطلاعات سیستم ممکن نشد", nav: "ناوبری",
@@ -331,7 +331,10 @@ function renderPage() {
       tr("pathPlaceholder") + '"><div class="field-actions"><button class="secondary" id="browse-scan-file">' +
       tr("browseFile") + '</button><button class="secondary" id="browse-scan-folder">' + tr("browseFolder") +
       '</button></div><button class="secondary" id="custom-scan">' + tr("scanNow") +
-      '</button><pre id="security-result" class="output-block"></pre></div>';
+      '</button><pre id="security-result" class="output-block"></pre></div>' +
+      '<div class="glass panel feature-panel"><div class="section-title"><h3>' + tr("defenderHistory") +
+      '</h3><button class="secondary" id="refresh-detections">' + tr("refreshDetections") +
+      ' ↻</button></div><div id="defender-detections" class="results-block">' + tr("loading") + '</div></div>';
   } else if (page === "cleaner") {
     host.innerHTML = heading + '</div><div id="cleanup-list" class="cleanup-grid"><div class="glass panel">' +
       tr("loading") + '</div></div><pre id="cleanup-result" class="output-block"></pre>';
@@ -392,6 +395,7 @@ function renderPage() {
   document.querySelector("#enable-game-mode")?.addEventListener("click", () => void enableGameMode());
   document.querySelector("#restore-game-mode")?.addEventListener("click", () => void restoreGameMode());
   document.querySelector("#quick-scan")?.addEventListener("click", () => void startQuickScan());
+  document.querySelector("#refresh-detections")?.addEventListener("click", () => void loadDefenderDetections());
   document.querySelector("#browse-scan-file")?.addEventListener("click", () => void chooseScanPath(false));
   document.querySelector("#browse-scan-folder")?.addEventListener("click", () => void chooseScanPath(true));
   document.querySelector("#browse-game-folder")?.addEventListener("click", () => void chooseGameFolder());
@@ -530,17 +534,45 @@ async function loadSecurity() {
     if (!host) return;
     if (!status || !status.available) {
       host.textContent = status?.error || tr("defenderUnavailable");
-      return;
+    } else {
+      host.innerHTML =
+        '<div class="status-pair"><span>' + tr("antivirus") + '</span><strong>' +
+        (status.antivirusEnabled ? tr("active") : tr("inactive")) + '</strong></div>' +
+        '<div class="status-pair"><span>' + tr("realtime") + '</span><strong>' +
+        (status.realTimeProtection ? tr("active") : tr("inactive")) + '</strong></div>' +
+        '<div class="status-pair"><span>Signature age</span><strong>' +
+        htmlEscape(String(status.signatureAgeDays ?? "—")) + ' days</strong></div>';
     }
-    host.innerHTML =
-      '<div class="status-pair"><span>' + tr("antivirus") + '</span><strong>' +
-      (status.antivirusEnabled ? tr("active") : tr("inactive")) + '</strong></div>' +
-      '<div class="status-pair"><span>' + tr("realtime") + '</span><strong>' +
-      (status.realTimeProtection ? tr("active") : tr("inactive")) + '</strong></div>' +
-      '<div class="status-pair"><span>Signature age</span><strong>' +
-      htmlEscape(String(status.signatureAgeDays ?? "—")) + ' days</strong></div>';
   } catch (error) {
     if (host) host.textContent = tr("defenderUnavailable") + " " + String(error);
+  }
+  await loadDefenderDetections();
+}
+async function loadDefenderDetections() {
+  const host = document.querySelector<HTMLElement>("#defender-detections");
+  if (!host) return;
+  host.textContent = tr("loading");
+  try {
+    const result = await invoke<any>("get_defender_detections");
+    if (result && result.available === false) {
+      host.textContent = String(result.error || tr("historyUnavailable"));
+      return;
+    }
+    const items = Array.isArray(result) ? result : result ? [result] : [];
+    if (!items.length) {
+      host.textContent = tr("noDetections");
+      return;
+    }
+    host.innerHTML = items.map((item: any) => {
+      const resources = Array.isArray(item.Resources) ? item.Resources.join("\n") : String(item.Resources || "—");
+      return '<article class="driver-row"><div><strong>' + tr("threatId") + ': ' +
+        htmlEscape(String(item.ThreatID ?? "—")) + '</strong><small>' + tr("detectionTime") + ': ' +
+        htmlEscape(String(item.InitialDetectionTime || "—")) + '</small><small>' +
+        tr("detectionResources") + ': ' + htmlEscape(resources) + '</small></div><span class="read-tag">' +
+        (item.ActionSuccess ? tr("detectionAction") : tr("statusUnknown")) + '</span></article>';
+    }).join("");
+  } catch (error) {
+    host.textContent = tr("historyUnavailable") + " " + String(error);
   }
 }
 async function startQuickScan() {
