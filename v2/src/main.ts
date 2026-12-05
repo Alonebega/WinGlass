@@ -41,6 +41,10 @@ const words = {
     blood: "Blood Red", language: "Language", resetIntro: "Show welcome screen again",
     reset: "Show intro", notReady: "This feature is being built for the next milestone.",
     drivers: "Drivers", apps: "App updates", defender: "Microsoft Defender",
+    gameMode: "Windows Game Mode", gameModeHint: "Turns on the Windows Game Mode preference for this user. It does not guarantee a higher frame rate.",
+    enableGameMode: "Enable Game Mode", restoreGameMode: "Undo / restore previous value", gameModeStatus: "Current Game Mode setting",
+    confirmEnableGameMode: "Enable Windows Game Mode? WinGlass will save the previous value so you can undo it.",
+    confirmRestoreGameMode: "Restore the Game Mode value saved before WinGlass changed it?",
     defenderHint: "Uses the protection already included with Windows. WinGlass does not replace or disable Defender.",
     antivirus: "Antivirus protection", realtime: "Real-time protection", quickScan: "Start quick scan",
     scanFolder: "Scan a file or folder", pathPlaceholder: "Enter a full file or folder path",
@@ -90,6 +94,10 @@ const words = {
     blood: "قرمز خونین", language: "زبان", resetIntro: "نمایش دوباره صفحه شروع",
     reset: "بازگشت به شروع", notReady: "این بخش در مرحله بعدی توسعه فعال می‌شود.",
     drivers: "درایورها", apps: "به‌روزرسانی برنامه‌ها", defender: "مایکروسافت دیفندر",
+    gameMode: "حالت بازی ویندوز", gameModeHint: "تنظیم رسمی Game Mode ویندوز را برای همین کاربر فعال می‌کند؛ افزایش FPS را تضمین نمی‌کند.",
+    enableGameMode: "فعال‌کردن Game Mode", restoreGameMode: "لغو و بازگرداندن مقدار قبلی", gameModeStatus: "وضعیت فعلی Game Mode",
+    confirmEnableGameMode: "حالت بازی ویندوز فعال شود؟ مقدار قبلی ذخیره می‌شود تا بتوانی برگردانی.",
+    confirmRestoreGameMode: "مقدار Game Mode که قبل از تغییر ذخیره شده بود بازگردانده شود؟",
     defenderHint: "از محافظت داخلی ویندوز استفاده می‌کند. WinGlass جایگزین Defender نیست و آن را خاموش نمی‌کند.",
     antivirus: "محافظت آنتی‌ویروس", realtime: "محافظت بلادرنگ", quickScan: "شروع اسکن سریع",
     scanFolder: "اسکن فایل یا پوشه", pathPlaceholder: "مسیر کامل فایل یا پوشه را وارد کن",
@@ -229,7 +237,8 @@ function renderDashboard() {
       if (page === "system") void loadSystem();
       if (page === "startup") void loadStartup();
       if (page === "drivers") void loadDrivers();
-      if (page === "security") void loadSecurity();
+      if (page === "optimize") void loadGameMode();
+  if (page === "security") void loadSecurity();
       if (page === "cleaner") void loadCleanup();
       if (page === "apps") void loadAppUpdates();
     });
@@ -285,6 +294,12 @@ function renderPage() {
   } else if (page === "startup") {
     host.innerHTML = heading + '<button class="primary" id="startup-refresh">' + tr("loadStartup") + ' ↻</button></div><div class="glass panel" id="startup-list">' +
       tr("loading") + '</div>';
+  } else if (page === "optimize") {
+    host.innerHTML = heading + '</div><div class="glass panel feature-panel"><h2>' + tr("gameMode") +
+      '</h2><p>' + tr("gameModeHint") + '</p><div id="game-mode-status" class="status-block">' +
+      tr("loading") + '</div><div class="action-row"><button class="primary" id="enable-game-mode">' +
+      tr("enableGameMode") + '</button><button class="secondary" id="restore-game-mode">' +
+      tr("restoreGameMode") + '</button></div><pre id="game-mode-result" class="output-block"></pre></div>';
   } else if (page === "security") {
     host.innerHTML = heading + '</div><div class="glass panel feature-panel"><h2>' + tr("defender") +
       '</h2><p>' + tr("defenderHint") + '</p><div id="defender-status" class="status-block">' +
@@ -335,6 +350,8 @@ function renderPage() {
   document.querySelector("#startup-refresh")?.addEventListener("click", () => void loadStartup());
   document.querySelector("#refresh-drivers")?.addEventListener("click", () => void loadDrivers());
   document.querySelector("#check-app-updates")?.addEventListener("click", () => void loadAppUpdates());
+  document.querySelector("#enable-game-mode")?.addEventListener("click", () => void enableGameMode());
+  document.querySelector("#restore-game-mode")?.addEventListener("click", () => void restoreGameMode());
   document.querySelector("#quick-scan")?.addEventListener("click", () => void startQuickScan());
   document.querySelector("#custom-scan")?.addEventListener("click", () => void startCustomScan());
   document.querySelector("#inspect-game")?.addEventListener("click", () => void inspectGame());
@@ -564,6 +581,47 @@ async function inspectGame() {
         bytes(item.sizeBytes) + '</span></article>'
       ).join("") : '<p>' + tr("noUpscalers") + '</p>') +
       '<small>' + tr("readOnlyNote") + '</small>';
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+
+
+async function loadGameMode() {
+  const host = document.querySelector<HTMLElement>("#game-mode-status");
+  if (host) host.textContent = tr("loading");
+  try {
+    const status = await invoke<any>("get_game_mode_status");
+    if (host) {
+      host.innerHTML = '<div class="status-pair"><span>' + tr("gameModeStatus") +
+        '</span><strong>' + (status.enabled ? tr("active") : tr("inactive")) +
+        '</strong></div><div class="status-pair"><span>Saved undo point</span><strong>' +
+        (status.backupAvailable ? tr("active") : tr("inactive")) + '</strong></div>';
+    }
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function enableGameMode() {
+  if (!window.confirm(tr("confirmEnableGameMode"))) return;
+  const host = document.querySelector<HTMLElement>("#game-mode-result");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("enable_game_mode", { confirmed: true });
+    if (host) host.textContent = String(result?.message || tr("result"));
+    await loadGameMode();
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function restoreGameMode() {
+  if (!window.confirm(tr("confirmRestoreGameMode"))) return;
+  const host = document.querySelector<HTMLElement>("#game-mode-result");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("restore_game_mode", { confirmed: true });
+    if (host) host.textContent = String(result?.message || tr("result"));
+    await loadGameMode();
   } catch (error) {
     if (host) host.textContent = String(error);
   }
