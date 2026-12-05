@@ -48,6 +48,7 @@ const words = {
     confirmAppearance: "Apply dark mode and transparency to Windows? The current values will be saved first.",
     confirmRestoreAppearance: "Restore the Windows appearance values saved before this change?", darkMode: "Dark mode", transparency: "Transparency",
     gameMode: "Windows Game Mode", gameModeHint: "Turns on the Windows Game Mode preference for this user. It does not guarantee a higher frame rate.",
+    powerPlan: "Windows power plan", powerPlanHint: "Choose an installed Windows power scheme. WinGlass saves the previous scheme and can restore it. High performance can increase power use and heat.", powerPlanSelect: "Power profile", applyPowerPlan: "Apply power profile", restorePowerPlan: "Restore previous profile", confirmPowerPlan: "Apply this Windows power profile? The previous active scheme will be saved first.", confirmRestorePowerPlan: "Restore the Windows power scheme that was active before WinGlass changed it?", powerPlanUnavailable: "This profile is not installed on this PC.", activePowerPlan: "Active power scheme",
     enableGameMode: "Enable Game Mode", restoreGameMode: "Undo / restore previous value", gameModeStatus: "Current Game Mode setting",
     confirmEnableGameMode: "Enable Windows Game Mode? WinGlass will save the previous value so you can undo it.",
     confirmRestoreGameMode: "Restore the Game Mode value saved before WinGlass changed it?",
@@ -106,6 +107,7 @@ const words = {
     confirmAppearance: "حالت تاریک و شفافیت ویندوز اعمال شود؟ اول مقادیر فعلی ذخیره می‌شوند.",
     confirmRestoreAppearance: "مقادیر ظاهری ویندوز که قبل از این تغییر ذخیره شدند، بازگردانده شوند؟", darkMode: "حالت تاریک", transparency: "شفافیت",
     gameMode: "حالت بازی ویندوز", gameModeHint: "تنظیم رسمی Game Mode ویندوز را برای همین کاربر فعال می‌کند؛ افزایش FPS را تضمین نمی‌کند.",
+    powerPlan: "حالت مصرف انرژی ویندوز", powerPlanHint: "یکی از طرح‌های نصب‌شده ویندوز را انتخاب کن. طرح قبلی ذخیره می‌شود تا قابل بازگشت باشد. High performance ممکن است مصرف برق و دما را افزایش دهد.", powerPlanSelect: "پروفایل انرژی", applyPowerPlan: "اعمال پروفایل انرژی", restorePowerPlan: "بازگردانی پروفایل قبلی", confirmPowerPlan: "این طرح مصرف انرژی ویندوز اعمال شود؟ طرح فعال قبلی ابتدا ذخیره می‌شود.", confirmRestorePowerPlan: "طرح مصرف انرژی که پیش از تغییر WinGlass فعال بود بازگردانده شود؟", powerPlanUnavailable: "این پروفایل روی این رایانه نصب نیست.", activePowerPlan: "طرح فعال انرژی",
     enableGameMode: "فعال‌کردن Game Mode", restoreGameMode: "لغو و بازگرداندن مقدار قبلی", gameModeStatus: "وضعیت فعلی Game Mode",
     confirmEnableGameMode: "حالت بازی ویندوز فعال شود؟ مقدار قبلی ذخیره می‌شود تا بتوانی برگردانی.",
     confirmRestoreGameMode: "مقدار Game Mode که قبل از تغییر ذخیره شده بود بازگردانده شود؟",
@@ -306,9 +308,18 @@ function renderPage() {
     host.innerHTML = heading + '<button class="primary" id="startup-refresh">' + tr("loadStartup") + ' ↻</button></div><div class="glass panel" id="startup-list">' +
       tr("loading") + '</div>';
   } else if (page === "optimize") {
-    host.innerHTML = heading + '</div><div class="glass panel feature-panel"><h2>' + tr("gameMode") +
-      '</h2><p>' + tr("gameModeHint") + '</p><div id="game-mode-status" class="status-block">' +
-      tr("loading") + '</div><div class="action-row"><button class="primary" id="enable-game-mode">' +
+    host.innerHTML = heading + '</div><div class="glass panel feature-panel"><h2>' + tr("powerPlan") +
+      '</h2><p>' + tr("powerPlanHint") + '</p><div id="power-plan-status" class="status-block">' +
+      tr("loading") + '</div><label class="field-label" for="power-plan-select">' + tr("powerPlanSelect") + '</label>' +
+      '<select class="text-field" id="power-plan-select"><option value="381b4222-f694-41f0-9685-ff5bb260df2e">Balanced</option>' +
+      '<option value="8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c">High performance</option>' +
+      '<option value="a1841308-3541-4fab-bc81-f71556f20b4a">Power saver</option></select>' +
+      '<div class="action-row"><button class="primary" id="apply-power-plan">' + tr("applyPowerPlan") +
+      '</button><button class="secondary" id="restore-power-plan">' + tr("restorePowerPlan") +
+      '</button></div><pre id="power-plan-result" class="output-block"></pre></div>' +
+      '<div class="glass panel feature-panel"><h2>' + tr("gameMode") + '</h2><p>' + tr("gameModeHint") +
+      '</p><div id="game-mode-status" class="status-block">' + tr("loading") +
+      '</div><div class="action-row"><button class="primary" id="enable-game-mode">' +
       tr("enableGameMode") + '</button><button class="secondary" id="restore-game-mode">' +
       tr("restoreGameMode") + '</button></div><pre id="game-mode-result" class="output-block"></pre></div>';
   } else if (page === "security") {
@@ -374,6 +385,8 @@ function renderPage() {
   document.querySelector("#refresh-drivers")?.addEventListener("click", () => void loadDrivers());
   document.querySelector("#check-driver-updates")?.addEventListener("click", () => void loadDriverUpdates());
   document.querySelector("#check-app-updates")?.addEventListener("click", () => void loadAppUpdates());
+  document.querySelector("#apply-power-plan")?.addEventListener("click", () => void applyPowerPlan());
+  document.querySelector("#restore-power-plan")?.addEventListener("click", () => void restorePowerPlan());
   document.querySelector("#enable-game-mode")?.addEventListener("click", () => void enableGameMode());
   document.querySelector("#restore-game-mode")?.addEventListener("click", () => void restoreGameMode());
   document.querySelector("#quick-scan")?.addEventListener("click", () => void startQuickScan());
@@ -389,7 +402,7 @@ function renderPage() {
   if (page === "startup") void loadStartup();
   if (page === "drivers") void loadDrivers();
   if (page === "apps") void loadAppUpdates();
-  if (page === "optimize") void loadGameMode();
+  if (page === "optimize") { void loadGameMode(); void loadPowerPlan(); }
   if (page === "security") void loadSecurity();
   if (page === "cleaner") void loadCleanup();
   if (page === "settings") void loadWindowsAppearance();
@@ -712,6 +725,54 @@ async function inspectGame() {
   }
 }
 
+
+
+async function loadPowerPlan() {
+  const host = document.querySelector<HTMLElement>("#power-plan-status");
+  if (host) host.textContent = tr("loading");
+  try {
+    const status = await invoke<any>("get_power_plan_status");
+    if (host) {
+      host.innerHTML = '<div class="status-pair"><span>' + tr("activePowerPlan") +
+        '</span><strong>' + htmlEscape(String(status.activeText || "—")) +
+        '</strong></div><div class="status-pair"><span>Restore point</span><strong>' +
+        (status.backupAvailable ? tr("active") : tr("inactive")) + '</strong></div>';
+    }
+    const select = document.querySelector<HTMLSelectElement>("#power-plan-select");
+    if (select && status.activeGuid) {
+      const current = status.activeGuid.toLowerCase();
+      const option = Array.from(select.options).find((item) => item.value.toLowerCase() === current);
+      if (option) select.value = option.value;
+    }
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function applyPowerPlan() {
+  const schemeId = document.querySelector<HTMLSelectElement>("#power-plan-select")?.value || "";
+  if (!schemeId || !window.confirm(tr("confirmPowerPlan"))) return;
+  const host = document.querySelector<HTMLElement>("#power-plan-result");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("set_power_plan", { schemeId, confirmed: true });
+    if (host) host.textContent = String(result?.message || tr("result"));
+    await loadPowerPlan();
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
+async function restorePowerPlan() {
+  if (!window.confirm(tr("confirmRestorePowerPlan"))) return;
+  const host = document.querySelector<HTMLElement>("#power-plan-result");
+  if (host) host.textContent = tr("running");
+  try {
+    const result = await invoke<any>("restore_power_plan", { confirmed: true });
+    if (host) host.textContent = String(result?.message || tr("result"));
+    await loadPowerPlan();
+  } catch (error) {
+    if (host) host.textContent = String(error);
+  }
+}
 
 async function loadGameMode() {
   const host = document.querySelector<HTMLElement>("#game-mode-status");
