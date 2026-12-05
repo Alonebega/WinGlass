@@ -35,16 +35,16 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force src-tauri/icons | Out-Null
           Add-Type -AssemblyName System.Drawing
-          $bitmap = New-Object System.Drawing.Bitmap 256, 256
+          $bitmap = [System.Drawing.Bitmap]::new(256, 256)
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
           $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
           $graphics.Clear([System.Drawing.Color]::FromArgb(10, 20, 25))
-          $accent = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(112, 215, 180))
-          $font = New-Object System.Drawing.Font("Segoe UI", 132, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-          $format = New-Object System.Drawing.StringFormat
+          $accent = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(112, 215, 180))
+          $font = [System.Drawing.Font]::new("Segoe UI", 132, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+          $format = [System.Drawing.StringFormat]::new()
           $format.Alignment = [System.Drawing.StringAlignment]::Center
           $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-          $bounds = New-Object System.Drawing.RectangleF 0, 0, 256, 256
+          $bounds = [System.Drawing.RectangleF]::new(0, 0, 256, 256)
           $graphics.DrawString("W", $font, $accent, $bounds, $format)
           $handle = $bitmap.GetHicon()
           $icon = [System.Drawing.Icon]::FromHandle($handle)
