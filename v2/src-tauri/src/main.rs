@@ -83,10 +83,107 @@ $drives = @(Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | ForEach-Ob
 #[tauri::command]
 fn get_startup_items() -> Result<Value, String> {
     let script = r#"
-$items = @(Get-CimInstance Win32_StartupCommand | Select-Object Name, Command, Location, User)
-ConvertTo-Json -InputObject $items -Depth 4 -Compress
+$ErrorActionPreference = 'Stop'
+$runPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$active = @()
+if (Test-Path $runPath) {
+    $key = Get-Item -Path $runPath
+    foreach ($entryName in $key.GetValueNames()) {
+        $kind = $key.GetValueKind($entryName).ToString()
+        $value = $key.GetValue($entryName, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        $active += [pscustomobject]@{
+            Id = [string]$entryName
+            Name = [string]$entryName
+            Command = [string]$value
+            Location = 'HKCU Run'
+            User = $env:USERNAME
+            Manageable = ($kind -in @('String', 'ExpandString'))
+            Kind = $kind
+        }
+    }
+}
+$other = @(Get-CimInstance Win32_StartupCommand |
+    Where-Object { $_.Location -notmatch 'CurrentVersion\\Run' } |
+    Select-Object @{n='Id';e={ 'readonly:' + $_.Name + ':' + $_.Location }},
+                  Name, Command, Location, User,
+                  @{n='Manageable';e={ $false }},
+                  @{n='Kind';e={ 'read-only' }})
+$active += $other
+$backupFile = Join-Path $env:LOCALAPPDATA 'WinGlass\Backups\startup-items.json'
+$disabled = @()
+if (Test-Path $backupFile) {
+    $saved = Get-Content -Path $backupFile -Raw | ConvertFrom-Json
+    $disabled = @($saved)
+}
+[pscustomobject]@{
+    active = @($active)
+    disabled = @($disabled)
+} | ConvertTo-Json -Depth 5 -Compress
 "#;
     run_powershell_json(script)
+}
+
+#[tauri::command]
+fn disable_startup_item(name: String, confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("Disabling the startup item was not confirmed.".to_string());
+    }
+    if name.is_empty() || name.len() > 255 || name.chars().any(|c| c.is_control()) {
+        return Err("The startup entry name is invalid.".to_string());
+    }
+    let safe_name = safe_ps_single_quoted(&name);
+    let script = r#"
+$ErrorActionPreference = 'Stop'
+$runPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+if (-not (Test-Path $runPath)) { throw 'The current-user Run key is unavailable.' }
+$key = Get-Item -Path $runPath
+if ($key.GetValueNames() -notcontains '__NAME__') { throw 'This startup entry has changed or is no longer available. Refresh the list.' }
+$kind = $key.GetValueKind('__NAME__').ToString()
+if ($kind -notin @('String', 'ExpandString')) { throw 'This startup value type is not supported for reversible editing.' }
+$value = $key.GetValue('__NAME__', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+$backupDirectory = Join-Path $env:LOCALAPPDATA 'WinGlass\Backups'
+$backupFile = Join-Path $backupDirectory 'startup-items.json'
+New-Item -ItemType Directory -Path $backupDirectory -Force | Out-Null
+$records = @()
+if (Test-Path $backupFile) { $records = @(Get-Content -Path $backupFile -Raw | ConvertFrom-Json) }
+if (@($records | Where-Object { $_.name -eq '__NAME__' }).Count -gt 0) { throw 'A backup for this startup item already exists.' }
+$records += [pscustomobject]@{ name = '__NAME__'; value = [string]$value; kind = $kind; savedAt = (Get-Date).ToString('o') }
+$records | ConvertTo-Json -Depth 4 -Compress | Set-Content -Path $backupFile -Encoding UTF8
+Remove-ItemProperty -Path $runPath -Name '__NAME__' -ErrorAction Stop
+[pscustomobject]@{ success = $true; name = '__NAME__'; message = 'Startup entry disabled. Its original value is saved for restore.' } | ConvertTo-Json -Compress
+"#.replace("__NAME__", &safe_name);
+    run_powershell_json(&script)
+}
+
+#[tauri::command]
+fn restore_startup_item(name: String, confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("Restoring the startup item was not confirmed.".to_string());
+    }
+    if name.is_empty() || name.len() > 255 || name.chars().any(|c| c.is_control()) {
+        return Err("The startup entry name is invalid.".to_string());
+    }
+    let safe_name = safe_ps_single_quoted(&name);
+    let script = r#"
+$ErrorActionPreference = 'Stop'
+$runPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$backupFile = Join-Path $env:LOCALAPPDATA 'WinGlass\Backups\startup-items.json'
+if (-not (Test-Path $backupFile)) { throw 'No saved startup backup was found.' }
+$records = @(Get-Content -Path $backupFile -Raw | ConvertFrom-Json)
+$entry = $records | Where-Object { $_.name -eq '__NAME__' } | Select-Object -First 1
+if ($null -eq $entry) { throw 'The saved startup item was not found.' }
+New-Item -Path $runPath -Force | Out-Null
+if ((Get-Item -Path $runPath).GetValueNames() -contains '__NAME__') { throw 'A startup entry with this name already exists. It was not overwritten.' }
+New-ItemProperty -Path $runPath -Name '__NAME__' -Value ([string]$entry.value) -PropertyType ([string]$entry.kind) -Force | Out-Null
+$remaining = @($records | Where-Object { $_.name -ne '__NAME__' })
+if ($remaining.Count -gt 0) {
+    $remaining | ConvertTo-Json -Depth 4 -Compress | Set-Content -Path $backupFile -Encoding UTF8
+} else {
+    Remove-Item -Path $backupFile -Force
+}
+[pscustomobject]@{ success = $true; name = '__NAME__'; message = 'The original startup entry was restored.' } | ConvertTo-Json -Compress
+"#.replace("__NAME__", &safe_name);
+    run_powershell_json(&script)
 }
 
 #[tauri::command]
@@ -715,6 +812,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_system_snapshot,
             get_startup_items,
+            disable_startup_item,
+            restore_startup_item,
             get_defender_status,
             run_defender_quick_scan,
             run_defender_custom_scan,
