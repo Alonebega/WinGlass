@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -89,6 +89,62 @@ jobs:
           Remove-Item -Path $marker -Force
           Stop-Process -Id $process.Id -Force
           Write-Host "Installer completed; WinGlass launched the dashboard and read live Windows system data."
+
+      - name: Prepare release assets
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish release: WinGlass 2.0.0-beta.1')
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          $setup = Get-ChildItem .\v2\src-tauri\target\release\bundle\nsis\*.exe -File | Select-Object -First 1
+          if (-not $setup) { throw "The tested setup executable was not found." }
+
+          $setupAsset = Join-Path "dist" "WinGlass-v2.0.0-beta.1-Setup-x64.exe"
+          Copy-Item -Path $setup.FullName -Destination $setupAsset -Force
+
+          $sourceAsset = Join-Path "dist" "WinGlass-v2.0.0-beta.1-Source.zip"
+          git archive --format=zip --output="$sourceAsset" HEAD README.md v2 .github/workflows/winglass-v2.yml
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $sourceAsset)) {
+            throw "Could not package the versioned source archive."
+          }
+
+          $hashes = @($setupAsset, $sourceAsset) | ForEach-Object {
+            $hash = Get-FileHash -Path $_ -Algorithm SHA256
+            "$($hash.Hash)  $([IO.Path]::GetFileName($_))"
+          }
+          $hashes | Set-Content -Path "dist/SHA256SUMS.txt" -Encoding ASCII
+
+      - name: Publish WinGlass 2.0 Beta 1 on GitHub Releases
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish release: WinGlass 2.0.0-beta.1')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.0-beta.1
+          name: WinGlass 2.0 Beta 1
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          draft: false
+          files: |
+            dist/WinGlass-v2.0.0-beta.1-Setup-x64.exe
+            dist/WinGlass-v2.0.0-beta.1-Source.zip
+            dist/SHA256SUMS.txt
+          body: |
+            ## WinGlass 2.0 Beta 1
+
+            Rebuilt desktop application using Rust, Tauri 2 and TypeScript.
+
+            ### Included
+            - Windows x64 NSIS installer with offline WebView2 runtime
+            - Source archive for this exact release
+            - SHA-256 checksums
+
+            ### CI validation completed
+            - Rust unit tests passed
+            - Exactly one offline setup executable was produced and size-checked
+            - Silent installation completed on a GitHub-hosted Windows runner
+            - The application launched into its dashboard
+            - The smoke test read actual Windows, CPU and local-drive information
+
+            ### Beta limitations
+            Not every system-changing operation has full end-to-end coverage across different Windows versions and hardware. Driver installation, Defender scanning, WinGet updates, reversible settings, cleanup and vendor-specific GPU update paths require additional device-matrix testing. See the included README for details.
 
       - name: Upload single setup executable
         uses: actions/upload-artifact@v4
