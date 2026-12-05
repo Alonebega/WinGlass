@@ -1,28 +1,52 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use serde_json::Value;
+use serde_json::{json, Value};
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, SystemTime};
 
-fn run_powershell_json(script: &str) -> Result<Value, String> {
+const MAX_SCAN_DEPTH: usize = 6;
+const MAX_SCANNED_FILES: usize = 30_000;
+const MIN_TEMP_FILE_AGE: Duration = Duration::from_secs(60 * 60);
+
+fn run_powershell(script: &str) -> Result<String, String> {
     let output = Command::new("powershell.exe")
-        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            script,
+        ])
         .output()
         .map_err(|error| format!("Could not start PowerShell: {error}"))?;
 
     if !output.status.success() {
         let detail = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("Windows inventory command failed: {}", detail.trim()));
+        return Err(format!("Windows command failed: {}", detail.trim()));
     }
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
+    Ok(String::from_utf8_lossy(&output.stdout).trim().trim_start_matches('\u{feff}').to_string())
+}
+
+fn run_powershell_json(script: &str) -> Result<Value, String> {
+    let full_script = format!(
+        "$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; {}",
+        script
+    );
+    let stdout = run_powershell(&full_script)?;
     serde_json::from_str(stdout.trim())
-        .map_err(|error| format!("Could not parse Windows inventory: {error}"))
+        .map_err(|error| format!("Could not parse Windows response: {error}; output: {}", stdout.chars().take(400).collect::<String>()))
+}
+
+fn safe_ps_single_quoted(value: &str) -> String {
+    value.replace('\'', "''")
 }
 
 #[tauri::command]
 fn get_system_snapshot() -> Result<Value, String> {
     let script = r#"
-$ErrorActionPreference = 'Stop'
 $os = Get-CimInstance Win32_OperatingSystem
 $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name)
 $gpu = @(Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name })
@@ -51,11 +75,362 @@ $drives = @(Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | ForEach-Ob
 #[tauri::command]
 fn get_startup_items() -> Result<Value, String> {
     let script = r#"
-$ErrorActionPreference = 'Stop'
 $items = @(Get-CimInstance Win32_StartupCommand | Select-Object Name, Command, Location, User)
 ConvertTo-Json -InputObject $items -Depth 4 -Compress
 "#;
     run_powershell_json(script)
+}
+
+#[tauri::command]
+fn get_defender_status() -> Result<Value, String> {
+    let script = r#"
+try {
+  $s = Get-MpComputerStatus
+  [pscustomobject]@{
+    available = $true
+    antivirusEnabled = [bool]$s.AntivirusEnabled
+    realTimeProtection = [bool]$s.RealTimeProtectionEnabled
+    behaviorMonitor = [bool]$s.BehaviorMonitorEnabled
+    signaturesUpdated = [bool]$s.AntivirusSignatureAge -le 3
+    signatureAgeDays = [int]$s.AntivirusSignatureAge
+  } | ConvertTo-Json -Compress
+} catch {
+  [pscustomobject]@{ available = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress
+}
+"#;
+    run_powershell_json(script)
+}
+
+#[tauri::command]
+fn run_defender_quick_scan(confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("The scan was not confirmed by the user.".to_string());
+    }
+    let script = r#"
+if (-not (Get-Command Start-MpScan -ErrorAction SilentlyContinue)) {
+  throw "Microsoft Defender scan command is unavailable on this device."
+}
+Start-MpScan -ScanType QuickScan
+"Microsoft Defender quick scan was requested. Check Windows Security for its progress and results."
+"#;
+    let message = run_powershell(script)?;
+    Ok(json!({ "started": true, "message": message }))
+}
+
+#[tauri::command]
+fn run_defender_custom_scan(path: String, confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("The scan was not confirmed by the user.".to_string());
+    }
+    let input = PathBuf::from(&path);
+    let canonical = input.canonicalize().map_err(|error| format!("Selected path is unavailable: {error}"))?;
+    if !canonical.is_file() && !canonical.is_dir() {
+        return Err("Choose an existing file or folder.".to_string());
+    }
+    let safe_path = safe_ps_single_quoted(&canonical.display().to_string());
+    let script = format!(
+        "if (-not (Get-Command Start-MpScan -ErrorAction SilentlyContinue)) {{ throw 'Microsoft Defender scan command is unavailable.' }}; Start-MpScan -ScanType CustomScan -ScanPath '{}'; 'Microsoft Defender custom scan was requested.'",
+        safe_path
+    );
+    let message = run_powershell(&script)?;
+    Ok(json!({ "started": true, "message": message, "path": canonical.display().to_string() }))
+}
+
+#[tauri::command]
+fn get_driver_inventory() -> Result<Value, String> {
+    let script = r#"
+$items = @(Get-CimInstance Win32_PnPSignedDriver |
+  Sort-Object DeviceName |
+  Select-Object -First 150 DeviceName, DriverVersion, Manufacturer, DriverDate, InfName)
+ConvertTo-Json -InputObject $items -Depth 4 -Compress
+"#;
+    run_powershell_json(script)
+}
+
+#[tauri::command]
+fn get_app_updates() -> Result<Value, String> {
+    let output = Command::new("winget")
+        .args([
+            "upgrade",
+            "--include-unknown",
+            "--accept-source-agreements",
+        ])
+        .output()
+        .map_err(|error| format!("WinGet is unavailable. Install or update App Installer: {error}"))?;
+
+    let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+    Ok(json!({
+        "available": true,
+        "success": output.status.success(),
+        "exitCode": output.status.code(),
+        "output": format!("{}{}", stdout, stderr)
+    }))
+}
+
+#[tauri::command]
+fn upgrade_app(package_id: String, confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("The application update was not confirmed.".to_string());
+    }
+    if package_id.is_empty()
+        || package_id.len() > 120
+        || !package_id.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-+".contains(&c))
+    {
+        return Err("The package identifier contains unsupported characters.".to_string());
+    }
+
+    let output = Command::new("winget")
+        .args([
+            "upgrade",
+            "--id",
+            &package_id,
+            "--exact",
+            "--accept-package-agreements",
+            "--accept-source-agreements",
+        ])
+        .output()
+        .map_err(|error| format!("WinGet could not be started: {error}"))?;
+
+    let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+    Ok(json!({
+        "success": output.status.success(),
+        "exitCode": output.status.code(),
+        "output": format!("{}{}", stdout, stderr)
+    }))
+}
+
+fn cleanup_targets() -> Vec<(String, String, PathBuf)> {
+    let mut targets = vec![("user_temp".to_string(), "User temporary files".to_string(), env::temp_dir())];
+    if let Some(local) = env::var_os("LOCALAPPDATA") {
+        targets.push((
+            "crash_dumps".to_string(),
+            "User crash dumps".to_string(),
+            PathBuf::from(local).join("CrashDumps"),
+        ));
+    }
+    targets
+}
+
+#[derive(Default)]
+struct FileStats {
+    files: usize,
+    bytes: u64,
+    deleted: usize,
+    skipped_recent: usize,
+    failed: usize,
+}
+
+fn walk_files(root: &Path, depth: usize, stats: &mut FileStats) {
+    if depth > MAX_SCAN_DEPTH || stats.files >= MAX_SCANNED_FILES {
+        return;
+    }
+    let entries = match fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(_) => return,
+    };
+    for entry in entries.flatten() {
+        if stats.files >= MAX_SCANNED_FILES {
+            break;
+        }
+        let file_type = match entry.file_type() {
+            Ok(file_type) => file_type,
+            Err(_) => continue,
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
+        if file_type.is_dir() {
+            walk_files(&entry.path(), depth + 1, stats);
+        } else if file_type.is_file() {
+            if let Ok(metadata) = entry.metadata() {
+                stats.files += 1;
+                stats.bytes = stats.bytes.saturating_add(metadata.len());
+            }
+        }
+    }
+}
+
+fn delete_old_files(root: &Path, canonical_root: &Path, depth: usize, stats: &mut FileStats) {
+    if depth > MAX_SCAN_DEPTH || stats.files >= MAX_SCANNED_FILES {
+        return;
+    }
+    let entries = match fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(_) => return,
+    };
+    for entry in entries.flatten() {
+        if stats.files >= MAX_SCANNED_FILES {
+            break;
+        }
+        let path = entry.path();
+        let file_type = match entry.file_type() {
+            Ok(file_type) => file_type,
+            Err(_) => continue,
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
+        if file_type.is_dir() {
+            delete_old_files(&path, canonical_root, depth + 1, stats);
+            continue;
+        }
+        if !file_type.is_file() {
+            continue;
+        }
+        let safe_path = match path.canonicalize() {
+            Ok(path) => path,
+            Err(_) => {
+                stats.failed += 1;
+                continue;
+            }
+        };
+        if !safe_path.starts_with(canonical_root) {
+            stats.failed += 1;
+            continue;
+        }
+        stats.files += 1;
+        let metadata = match fs::metadata(&safe_path) {
+            Ok(metadata) => metadata,
+            Err(_) => {
+                stats.failed += 1;
+                continue;
+            }
+        };
+        let age = metadata
+            .modified()
+            .ok()
+            .and_then(|modified| SystemTime::now().duration_since(modified).ok())
+            .unwrap_or_default();
+        if age < MIN_TEMP_FILE_AGE {
+            stats.skipped_recent += 1;
+            continue;
+        }
+        match fs::remove_file(&safe_path) {
+            Ok(()) => stats.deleted += 1,
+            Err(_) => stats.failed += 1,
+        }
+    }
+}
+
+#[tauri::command]
+fn get_cleanup_preview() -> Result<Value, String> {
+    let mut rows = Vec::new();
+    for (id, label, path) in cleanup_targets() {
+        let exists = path.is_dir();
+        let mut stats = FileStats::default();
+        if exists {
+            walk_files(&path, 0, &mut stats);
+        }
+        rows.push(json!({
+            "id": id,
+            "label": label,
+            "path": path.display().to_string(),
+            "exists": exists,
+            "files": stats.files,
+            "bytes": stats.bytes,
+            "note": "Files newer than one hour will be skipped."
+        }));
+    }
+    Ok(Value::Array(rows))
+}
+
+#[tauri::command]
+fn clean_temp_files(target_id: String, confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("Cleanup was not confirmed.".to_string());
+    }
+    let (_, label, path) = cleanup_targets()
+        .into_iter()
+        .find(|(id, _, _)| id == &target_id)
+        .ok_or_else(|| "Unknown cleanup target.".to_string())?;
+
+    let root_meta = fs::symlink_metadata(&path)
+        .map_err(|error| format!("Cleanup target is unavailable: {error}"))?;
+    if !root_meta.is_dir() || root_meta.file_type().is_symlink() {
+        return Err("Cleanup target is not a safe local directory.".to_string());
+    }
+    let canonical_root = path.canonicalize().map_err(|error| error.to_string())?;
+    let mut stats = FileStats::default();
+    delete_old_files(&canonical_root, &canonical_root, 0, &mut stats);
+
+    Ok(json!({
+        "target": label,
+        "deletedFiles": stats.deleted,
+        "skippedRecentFiles": stats.skipped_recent,
+        "failedFiles": stats.failed,
+        "message": "Only older files inside the selected built-in temporary folder were considered. Subfolders and links were not removed."
+    }))
+}
+
+fn classify_upscaler(name: &str) -> Option<&'static str> {
+    match name.to_ascii_lowercase().as_str() {
+        "nvngx_dlss.dll" | "nvngx_dlssg.dll" | "nvngx_dlssd.dll" | "nvngx_dlss_d.dll" => Some("NVIDIA DLSS"),
+        "amd_fidelityfx_dx12.dll" | "ffx_fsr2_api_dx12_x64.dll" | "ffx_fsr3_dx12_x64.dll" | "ffx_fsr3_x64.dll" => Some("AMD FSR"),
+        "libxess.dll" | "libxess_fg.dll" | "xess.dll" => Some("Intel XeSS"),
+        _ => None,
+    }
+}
+
+fn inspect_game_files(root: &Path, depth: usize, results: &mut Vec<Value>, visited: &mut usize) {
+    if depth > 5 || *visited >= MAX_SCANNED_FILES {
+        return;
+    }
+    let entries = match fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(_) => return,
+    };
+    for entry in entries.flatten() {
+        if *visited >= MAX_SCANNED_FILES {
+            break;
+        }
+        let file_type = match entry.file_type() {
+            Ok(file_type) => file_type,
+            Err(_) => continue,
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
+        if file_type.is_dir() {
+            inspect_game_files(&entry.path(), depth + 1, results, visited);
+            continue;
+        }
+        if !file_type.is_file() {
+            continue;
+        }
+        *visited += 1;
+        let name = entry.file_name().to_string_lossy().to_string();
+        if let Some(category) = classify_upscaler(&name) {
+            if let Ok(metadata) = entry.metadata() {
+                results.push(json!({
+                    "name": name,
+                    "path": entry.path().display().to_string(),
+                    "category": category,
+                    "sizeBytes": metadata.len(),
+                    "modified": metadata.modified().ok().and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok()).map(|d| d.as_secs())
+                }));
+            }
+        }
+    }
+}
+
+#[tauri::command]
+fn inspect_game_folder(path: String) -> Result<Value, String> {
+    let selected = PathBuf::from(&path);
+    let canonical = selected.canonicalize().map_err(|error| format!("Selected game folder is unavailable: {error}"))?;
+    if !canonical.is_dir() {
+        return Err("Select a game folder, not a file.".to_string());
+    }
+    let mut results = Vec::new();
+    let mut visited = 0usize;
+    inspect_game_files(&canonical, 0, &mut results, &mut visited);
+    Ok(json!({
+        "folder": canonical.display().to_string(),
+        "filesInspected": visited,
+        "matches": results,
+        "note": "Read-only filename inspection. No game files were changed or replaced."
+    }))
 }
 
 #[tauri::command]
@@ -68,6 +443,15 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_system_snapshot,
             get_startup_items,
+            get_defender_status,
+            run_defender_quick_scan,
+            run_defender_custom_scan,
+            get_driver_inventory,
+            get_app_updates,
+            upgrade_app,
+            get_cleanup_preview,
+            clean_temp_files,
+            inspect_game_folder,
             get_app_version
         ])
         .run(tauri::generate_context!())
