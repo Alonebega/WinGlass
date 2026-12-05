@@ -196,7 +196,7 @@ try {
     antivirusEnabled = [bool]$s.AntivirusEnabled
     realTimeProtection = [bool]$s.RealTimeProtectionEnabled
     behaviorMonitor = [bool]$s.BehaviorMonitorEnabled
-    signaturesUpdated = [bool]$s.AntivirusSignatureAge -le 3
+    signaturesUpdated = ([int]$s.AntivirusSignatureAge -le 3)
     signatureAgeDays = [int]$s.AntivirusSignatureAge
   } | ConvertTo-Json -Compress
 } catch {
@@ -349,6 +349,67 @@ ConvertTo-Json -InputObject $items -Depth 4 -Compress
     run_powershell_json(script)
 }
 
+fn parse_winget_upgrade_table(output: &str) -> Vec<Value> {
+    let lines: Vec<&str> = output.lines().collect();
+    let header_index = match lines.iter().position(|line| {
+        let lower = line.to_ascii_lowercase();
+        lower.contains("name")
+            && lower.contains("id")
+            && lower.contains("version")
+            && lower.contains("available")
+    }) {
+        Some(index) => index,
+        None => return Vec::new(),
+    };
+    let header = lines[header_index];
+    let id_start = match header.find("Id") {
+        Some(index) => index,
+        None => return Vec::new(),
+    };
+    let version_start = match header.find("Version") {
+        Some(index) if index > id_start => index,
+        _ => return Vec::new(),
+    };
+    let available_start = match header.find("Available") {
+        Some(index) if index > version_start => index,
+        _ => return Vec::new(),
+    };
+    let source_start = header.find("Source").filter(|index| *index > available_start);
+
+    let mut updates = Vec::new();
+    for line in lines.iter().skip(header_index + 1) {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.chars().all(|c| c == '-' || c == ' ') {
+            continue;
+        }
+        let slice = |start: usize, end: Option<usize>| -> String {
+            let from = start.min(line.len());
+            let to = end.unwrap_or(line.len()).min(line.len());
+            if from > to { return String::new(); }
+            line.get(from..to).unwrap_or("").trim().to_string()
+        };
+        let name = slice(0, Some(id_start));
+        let package_id = slice(id_start, Some(version_start));
+        let current_version = slice(version_start, Some(available_start));
+        let available_version = slice(available_start, source_start);
+        let source = source_start.map(|start| slice(start, None)).unwrap_or_default();
+
+        let valid_id = !package_id.is_empty()
+            && package_id.len() <= 180
+            && package_id.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-+".contains(&c));
+        if valid_id && !name.is_empty() {
+            updates.push(json!({
+                "name": name,
+                "id": package_id,
+                "currentVersion": current_version,
+                "availableVersion": available_version,
+                "source": source
+            }));
+        }
+    }
+    updates
+}
+
 #[tauri::command]
 fn get_app_updates() -> Result<Value, String> {
     let output = hidden_command("winget")
@@ -362,11 +423,15 @@ fn get_app_updates() -> Result<Value, String> {
 
     let stdout = String::from_utf8_lossy(&output.stdout).to_string();
     let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+    let combined = format!("{}{}", stdout, stderr);
+    let updates = parse_winget_upgrade_table(&combined);
     Ok(json!({
         "available": true,
         "success": output.status.success(),
         "exitCode": output.status.code(),
-        "output": format!("{}{}", stdout, stderr)
+        "updates": updates,
+        "count": updates.len(),
+        "output": combined
     }))
 }
 
