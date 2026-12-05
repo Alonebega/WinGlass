@@ -181,7 +181,7 @@ function renderDashboard() {
     nav("settings", tr("settings"), "⚙") + '</nav><div class="sidebar-bottom"><i></i><div><strong>' + tr("safety") +
     '</strong><small>' + tr("local") + '</small></div></div></aside><main class="main"><header class="topbar">' +
     '<div class="crumb">WINGLASS <span>/</span> <b id="crumb"></b></div><div class="top-actions"><span class="version">' +
-    tr("version") + '</span><button class="lang-toggle" id="lang-toggle">' + (lang === "fa" ? "EN" : "فا") +
+    tr("version") + '</span>' + (audioUrl ? '<button class="lang-toggle" id="music-toggle" title="Toggle soundtrack">♫</button>' : "") + '<button class="lang-toggle" id="lang-toggle">' + (lang === "fa" ? "EN" : "فا") +
     '</button><div class="avatar">W</div></div></header><section id="content" class="content"></section></main></div>';
   app.querySelectorAll<HTMLButtonElement>("[data-page]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -193,6 +193,10 @@ function renderDashboard() {
   });
   document.querySelector("#lang-toggle")?.addEventListener("click", () => {
     setLang(lang === "en" ? "fa" : "en"); renderDashboard();
+  });
+  document.querySelector("#music-toggle")?.addEventListener("click", () => {
+    if (!player) return;
+    if (player.paused) player.play().catch(() => undefined); else player.pause();
   });
   renderPage();
 }
