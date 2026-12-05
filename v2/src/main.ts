@@ -40,6 +40,25 @@ const words = {
     algae: "Algae", void: "Void", obsidian: "Obsidian", emerald: "Emerald",
     blood: "Blood Red", language: "Language", resetIntro: "Show welcome screen again",
     reset: "Show intro", notReady: "This feature is being built for the next milestone.",
+    drivers: "Drivers", apps: "App updates", defender: "Microsoft Defender",
+    defenderHint: "Uses the protection already included with Windows. WinGlass does not replace or disable Defender.",
+    antivirus: "Antivirus protection", realtime: "Real-time protection", quickScan: "Start quick scan",
+    scanFolder: "Scan a file or folder", pathPlaceholder: "Enter a full file or folder path",
+    scanNow: "Scan with Defender", confirmScan: "Start a Microsoft Defender scan now?",
+    cleanup: "Temporary files", cleanupHint: "Preview first. Only files older than one hour in the selected built-in temp folders can be deleted.",
+    cleanNow: "Clean selected folder", confirmClean: "Delete eligible old temporary files from this location?",
+    cleanupUnavailable: "Folder is not available", files: "Files", size: "Size",
+    cleanupResult: "Cleanup finished", driversHint: "Signed Plug and Play driver inventory. WinGlass never installs drivers silently.",
+    refreshDrivers: "Refresh driver list", manufacturer: "Manufacturer", driverVersion: "Driver version",
+    driverDate: "Driver date", appsHint: "Check updates through WinGet. Review package IDs and confirm each update individually.",
+    checkUpdates: "Check for updates", packageId: "WinGet package ID", updateApp: "Update this app",
+    confirmUpdate: "Run the selected WinGet update?", updateOutput: "WinGet output",
+    gameFolder: "Game folder", inspectFolder: "Inspect game folder", folderPlaceholder: "Enter the game's full folder path",
+    upscalersFound: "Upscaler files found", noUpscalers: "No recognized DLSS, FSR or XeSS files were found in the inspected depth.",
+    inspected: "Files inspected", readOnlyNote: "Read-only inspection. No game files will be changed.",
+    active: "On", inactive: "Off", defenderUnavailable: "Defender status is not available on this PC.",
+    statusUnknown: "Status unavailable", running: "Working…", result: "Result",
+    noItems: "No items to show", driverLimit: "Showing up to 150 signed driver entries."
     safety: "Safety first", safetyHint: "No system changes are applied in this preview. Future tweaks will show their impact, save the previous value, and offer undo.",
     optimizeTitle: "Windows optimization", optimizeHint: "Understand and tune Windows with reversible actions.",
     gamingTitle: "Gaming toolkit", gamingHint: "Inspect game libraries and graphics upscalers safely.",
@@ -70,6 +89,25 @@ const words = {
     algae: "جلبک", void: "وید", obsidian: "آبسیدین", emerald: "زمردی",
     blood: "قرمز خونین", language: "زبان", resetIntro: "نمایش دوباره صفحه شروع",
     reset: "بازگشت به شروع", notReady: "این بخش در مرحله بعدی توسعه فعال می‌شود.",
+    drivers: "درایورها", apps: "به‌روزرسانی برنامه‌ها", defender: "مایکروسافت دیفندر",
+    defenderHint: "از محافظت داخلی ویندوز استفاده می‌کند. WinGlass جایگزین Defender نیست و آن را خاموش نمی‌کند.",
+    antivirus: "محافظت آنتی‌ویروس", realtime: "محافظت بلادرنگ", quickScan: "شروع اسکن سریع",
+    scanFolder: "اسکن فایل یا پوشه", pathPlaceholder: "مسیر کامل فایل یا پوشه را وارد کن",
+    scanNow: "اسکن با Defender", confirmScan: "اسکن Microsoft Defender همین حالا شروع شود؟",
+    cleanup: "فایل‌های موقت", cleanupHint: "اول پیش‌نمایش بگیر. فقط فایل‌های قدیمی‌تر از یک ساعت در پوشه‌های موقت مشخص‌شده حذف می‌شوند.",
+    cleanNow: "پاک‌سازی پوشه انتخاب‌شده", confirmClean: "فایل‌های موقت قدیمی این مسیر حذف شوند؟",
+    cleanupUnavailable: "پوشه در دسترس نیست", files: "تعداد فایل", size: "حجم",
+    cleanupResult: "پاک‌سازی تمام شد", driversHint: "فهرست درایورهای امضاشدهٔ Plug and Play؛ WinGlass هیچ درایوری را بی‌اجازه نصب نمی‌کند.",
+    refreshDrivers: "به‌روزرسانی فهرست درایورها", manufacturer: "سازنده", driverVersion: "نسخه درایور",
+    driverDate: "تاریخ درایور", appsHint: "به‌روزرسانی‌ها را با WinGet بررسی کن؛ شناسه برنامه‌ها را ببین و هر مورد را جداگانه تأیید کن.",
+    checkUpdates: "بررسی به‌روزرسانی‌ها", packageId: "شناسه بسته WinGet", updateApp: "به‌روزرسانی این برنامه",
+    confirmUpdate: "به‌روزرسانی انتخاب‌شده با WinGet اجرا شود؟", updateOutput: "خروجی WinGet",
+    gameFolder: "پوشه بازی", inspectFolder: "بررسی پوشه بازی", folderPlaceholder: "مسیر کامل پوشه بازی را وارد کن",
+    upscalersFound: "فایل‌های ارتقای تصویر پیدا شده", noUpscalers: "در محدوده بررسی‌شده فایل شناخته‌شده DLSS، FSR یا XeSS پیدا نشد.",
+    inspected: "تعداد فایل‌های بررسی‌شده", readOnlyNote: "این بررسی فقط خواندنی است و هیچ فایل بازی تغییر نمی‌کند.",
+    active: "روشن", inactive: "خاموش", defenderUnavailable: "وضعیت Defender در این سیستم در دسترس نیست.",
+    statusUnknown: "وضعیت نامشخص", running: "در حال اجرا…", result: "نتیجه",
+    noItems: "موردی برای نمایش وجود ندارد", driverLimit: "حداکثر ۱۵۰ درایور امضاشده نمایش داده می‌شود."
     safety: "امنیت در اولویت", safetyHint: "در این پیش‌نمایش هیچ تغییری در ویندوز اعمال نمی‌شود. هر تنظیم آینده قبل از اجرا اثرش را نشان می‌دهد، مقدار قبلی را ذخیره می‌کند و راه بازگشت خواهد داشت.",
     optimizeTitle: "بهینه‌سازی ویندوز", optimizeHint: "ویندوز را با تغییرات قابل‌بازگشت بررسی و تنظیم کن.",
     gamingTitle: "ابزارهای گیمینگ", gamingHint: "کتابخانه بازی و فناوری‌های ارتقای تصویر را امن بررسی کن.",
@@ -176,6 +214,7 @@ function renderDashboard() {
     '<div class="app-shell"><aside class="sidebar glass"><div class="brand side-brand"><div class="mark">W</div><span>WINGLASS <small>2.0</small></span></div>' +
     '<div class="nav-caption">' + tr("nav") + '</div><nav>' +
     nav("home", tr("home"), "◫") + nav("system", tr("system"), "⌘") + nav("startup", tr("startup"), "◴") +
+    nav("drivers", tr("drivers"), "⚙") + nav("apps", tr("apps"), "⬇") +
     '<div class="nav-separator"></div>' + nav("optimize", tr("optimize"), "✧") + nav("gaming", tr("gaming"), "⌁") +
     nav("cleaner", tr("cleaner"), "◌") + nav("security", tr("security"), "⬡") + '<div class="nav-separator"></div>' +
     nav("settings", tr("settings"), "⚙") + '</nav><div class="sidebar-bottom"><i></i><div><strong>' + tr("safety") +
@@ -189,6 +228,10 @@ function renderDashboard() {
       renderDashboard();
       if (page === "system") void loadSystem();
       if (page === "startup") void loadStartup();
+      if (page === "drivers") void loadDrivers();
+      if (page === "security") void loadSecurity();
+      if (page === "cleaner") void loadCleanup();
+      if (page === "apps") void loadAppUpdates();
     });
   });
   document.querySelector("#lang-toggle")?.addEventListener("click", () => {
@@ -215,10 +258,12 @@ function renderPage() {
     home: [tr("welcome"), tr("subtitle")],
     system: [tr("system"), tr("overview")],
     startup: [tr("startupTitle"), tr("startupHint")],
+    drivers: [tr("drivers"), tr("driversHint")],
+    apps: [tr("apps"), tr("appsHint")],
     optimize: [tr("optimizeTitle"), tr("optimizeHint")],
     gaming: [tr("gamingTitle"), tr("gamingHint")],
-    cleaner: [tr("cleanerTitle"), tr("cleanerHint")],
-    security: [tr("securityTitle"), tr("securityHint")],
+    cleaner: [tr("cleaner"), tr("cleanupHint")],
+    security: [tr("securityTitle"), tr("defenderHint")],
     settings: [tr("themes"), tr("themesHint")]
   };
   const title = titles[page] || titles.home;
