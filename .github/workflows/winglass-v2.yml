@@ -37,6 +37,9 @@ jobs:
         shell: pwsh
         working-directory: v2
         run: ./scripts/generate-icon.ps1
+      - name: Run Rust unit tests
+        working-directory: v2/src-tauri
+        run: cargo test --locked
       - name: Build Windows installer
         working-directory: v2
         run: npm run tauri build
