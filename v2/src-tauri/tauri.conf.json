@@ -10,23 +10,27 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{
-      "label": "main",
-      "title": "WinGlass",
-      "width": 1320,
-      "height": 860,
-      "minWidth": 1040,
-      "minHeight": 700,
-      "center": true,
-      "resizable": true
-    }],
+    "windows": [
+      {
+        "label": "main",
+        "title": "WinGlass",
+        "width": 1320,
+        "height": 860,
+        "minWidth": 1040,
+        "minHeight": 700,
+        "center": true,
+        "resizable": true
+      }
+    ],
     "security": {
       "csp": "default-src 'self'; img-src 'self' asset: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' blob: data:;"
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "category": "Utility",
     "shortDescription": "Windows care and gaming utility",
     "longDescription": "A safety-first Windows maintenance and gaming utility with a glass interface.",
@@ -35,6 +39,9 @@
         "installMode": "currentUser",
         "displayLanguageSelector": false
       }
-    }
+    },
+    "icon": [
+      "icons/icon.ico"
+    ]
   }
 }
