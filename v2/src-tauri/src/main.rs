@@ -53,6 +53,15 @@ fn safe_ps_single_quoted(value: &str) -> String {
     value.replace('\'', "''")
 }
 
+fn is_smoke_test_mode() -> bool {
+    env::args().any(|arg| arg == "--winglass-smoke-test")
+}
+
+#[tauri::command]
+fn is_smoke_test() -> bool {
+    is_smoke_test_mode()
+}
+
 #[tauri::command]
 fn get_system_snapshot() -> Result<Value, String> {
     let script = r#"
@@ -78,7 +87,13 @@ $drives = @(Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | ForEach-Ob
   drives = $drives
 } | ConvertTo-Json -Depth 4 -Compress
 "#;
-    run_powershell_json(script)
+    let snapshot = run_powershell_json(script)?;
+    if is_smoke_test_mode() {
+        let marker = env::temp_dir().join(format!("WinGlass-smoke-{}.json", std::process::id()));
+        fs::write(&marker, snapshot.to_string())
+            .map_err(|error| format!("System information was read, but the smoke-test marker failed: {error}"))?;
+    }
+    Ok(snapshot)
 }
 
 #[tauri::command]
@@ -1019,6 +1034,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_system_snapshot,
+            is_smoke_test,
             get_startup_items,
             disable_startup_item,
             restore_startup_item,
