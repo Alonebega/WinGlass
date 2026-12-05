@@ -356,6 +356,7 @@ function renderPage() {
   document.querySelector("#custom-scan")?.addEventListener("click", () => void startCustomScan());
   document.querySelector("#inspect-game")?.addEventListener("click", () => void inspectGame());
   document.querySelector("#upgrade-app")?.addEventListener("click", () => void upgradeSelectedApp());
+  if (page === "optimize") void loadGameMode();
   if (page === "security") void loadSecurity();
   if (page === "cleaner") void loadCleanup();
 }
