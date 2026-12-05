@@ -508,6 +508,94 @@ Remove-Item -Path $backup -Force
 }
 
 #[tauri::command]
+fn get_windows_appearance_status() -> Result<Value, String> {
+    let script = r#"
+$registryPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+function Read-Dword($name) {
+  try { return Get-ItemPropertyValue -Path $registryPath -Name $name -ErrorAction Stop } catch { return $null }
+}
+$apps = Read-Dword 'AppsUseLightTheme'
+$system = Read-Dword 'SystemUsesLightTheme'
+$transparency = Read-Dword 'EnableTransparency'
+$backup = Join-Path $env:LOCALAPPDATA 'WinGlass\Backups\windows-appearance.json'
+[pscustomobject]@{
+  darkMode = if ($null -eq $apps -or $null -eq $system) { $null } else { ([int]$apps -eq 0 -and [int]$system -eq 0) }
+  transparency = if ($null -eq $transparency) { $null } else { ([int]$transparency -eq 1) }
+  backupAvailable = (Test-Path $backup)
+} | ConvertTo-Json -Compress
+"#;
+    run_powershell_json(script)
+}
+
+#[tauri::command]
+fn apply_windows_appearance(dark_mode: bool, transparency: bool, confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("The Windows appearance change was not confirmed.".to_string());
+    }
+    let dark_value = if dark_mode { "0" } else { "1" };
+    let transparency_value = if transparency { "1" } else { "0" };
+    let script = r#"
+$ErrorActionPreference = 'Stop'
+$registryPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+$backupDirectory = Join-Path $env:LOCALAPPDATA 'WinGlass\Backups'
+$backup = Join-Path $backupDirectory 'windows-appearance.json'
+New-Item -ItemType Directory -Path $backupDirectory -Force | Out-Null
+if (-not (Test-Path $backup)) {
+  function Save-Dword($name) {
+    $oldValue = $null
+    $present = $false
+    try {
+      $oldValue = Get-ItemPropertyValue -Path $registryPath -Name $name -ErrorAction Stop
+      $present = $true
+    } catch {}
+    return @{ present = $present; value = $oldValue }
+  }
+  $saved = [pscustomobject]@{
+    appsUseLightTheme = (Save-Dword 'AppsUseLightTheme')
+    systemUsesLightTheme = (Save-Dword 'SystemUsesLightTheme')
+    enableTransparency = (Save-Dword 'EnableTransparency')
+  }
+  $saved | ConvertTo-Json -Depth 4 -Compress | Set-Content -Path $backup -Encoding UTF8
+}
+New-Item -Path $registryPath -Force | Out-Null
+New-ItemProperty -Path $registryPath -Name 'AppsUseLightTheme' -PropertyType DWord -Value __DARK__ -Force | Out-Null
+New-ItemProperty -Path $registryPath -Name 'SystemUsesLightTheme' -PropertyType DWord -Value __DARK__ -Force | Out-Null
+New-ItemProperty -Path $registryPath -Name 'EnableTransparency' -PropertyType DWord -Value __TRANSPARENCY__ -Force | Out-Null
+'Windows appearance settings were applied for the current user. The previous values are saved for undo.'
+"#.replace("__DARK__", dark_value).replace("__TRANSPARENCY__", transparency_value);
+    let message = run_powershell(&script)?;
+    Ok(json!({ "success": true, "message": message }))
+}
+
+#[tauri::command]
+fn restore_windows_appearance(confirmed: bool) -> Result<Value, String> {
+    if !confirmed {
+        return Err("Restoring Windows appearance was not confirmed.".to_string());
+    }
+    let script = r#"
+$ErrorActionPreference = 'Stop'
+$registryPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+$backup = Join-Path $env:LOCALAPPDATA 'WinGlass\Backups\windows-appearance.json'
+if (-not (Test-Path $backup)) { throw 'No saved Windows appearance backup was found.' }
+$data = Get-Content -Path $backup -Raw | ConvertFrom-Json
+function Restore-Dword($name, $entry) {
+  if ($entry.present) {
+    New-ItemProperty -Path $registryPath -Name $name -PropertyType DWord -Value ([int]$entry.value) -Force | Out-Null
+  } else {
+    Remove-ItemProperty -Path $registryPath -Name $name -ErrorAction SilentlyContinue
+  }
+}
+Restore-Dword 'AppsUseLightTheme' $data.appsUseLightTheme
+Restore-Dword 'SystemUsesLightTheme' $data.systemUsesLightTheme
+Restore-Dword 'EnableTransparency' $data.enableTransparency
+Remove-Item -Path $backup -Force
+'Previous Windows appearance settings have been restored.'
+"#;
+    let message = run_powershell(&script)?;
+    Ok(json!({ "success": true, "message": message }))
+}
+
+#[tauri::command]
 fn get_app_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
@@ -530,6 +618,9 @@ fn main() {
             get_game_mode_status,
             enable_game_mode,
             restore_game_mode,
+            get_windows_appearance_status,
+            apply_windows_appearance,
+            restore_windows_appearance,
             get_app_version
         ])
         .run(tauri::generate_context!())
