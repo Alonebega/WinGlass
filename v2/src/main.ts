@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { mount, unmount } from "svelte";
+import HomeHero from "./components/HomeHero.svelte";
 import "./style.css";
 
 type Lang = "en" | "fa";
@@ -19,6 +21,7 @@ let snapshot: Snapshot | null = null;
 let audioUrl = "";
 let audioName = "";
 let player: HTMLAudioElement | null = null;
+let homeHeroInstance: object | null = null;
 
 const words = {
   en: {
@@ -245,6 +248,10 @@ function nav(id: string, label: string, icon: string) {
   return '<button class="nav-item ' + (page === id ? "active" : "") + '" data-page="' + id + '"><span>' + icon + '</span>' + label + '</button>';
 }
 function renderDashboard() {
+  if (homeHeroInstance) {
+    unmount(homeHeroInstance as Parameters<typeof unmount>[0]);
+    homeHeroInstance = null;
+  }
   setLang(lang);
   setTheme(theme);
   app.innerHTML =
@@ -303,9 +310,7 @@ function renderPage() {
   const heading = '<div class="heading"><div><div class="eyebrow">WIN + FLOW</div><h1>' + title[0] +
     '</h1><p>' + title[1] + '</p></div>';
   if (page === "home") {
-    host.innerHTML = heading + '<button class="primary" id="refresh">' + tr("refresh") + ' ↻</button></div>' +
-      '<div class="hero glass"><div><small>YOUR CONTROL ROOM</small><h2>' + tr("overview") +
-      '</h2><p>' + tr("safetyHint") + '</p></div><div class="hero-mark">W</div></div>' +
+    host.innerHTML = heading + '</div><div id="home-hero"></div>' +
       '<div class="section-title"><h2>' + tr("overview") + '</h2><span id="report-status">' + tr("loading") +
       '</span></div><div class="stats" id="stats">' + stat("CPU", "—", "◈") + stat("GPU", "—", "▱") +
       stat(tr("memory"), "—", "▤") + '</div><div class="lower-grid"><div class="glass panel"><h3>' +
@@ -395,6 +400,10 @@ function renderPage() {
   } else {
     host.innerHTML = heading + '</div><div class="glass placeholder"><div class="placeholder-icon">✧</div><h2>' +
       tr("notReady") + '</h2><p>' + tr("safetyHint") + '</p><span>NEXT DEVELOPMENT MILESTONE</span></div>';
+  }
+  if (page === "home") {
+    const target = host.querySelector<HTMLElement>("#home-hero");
+    if (target) homeHeroInstance = mount(HomeHero, { target, props: { lang } });
   }
   document.querySelector("#refresh")?.addEventListener("click", () => void loadSystem());
   document.querySelector("#startup-refresh")?.addEventListener("click", () => void loadStartup());
