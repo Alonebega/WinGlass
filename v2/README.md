@@ -17,7 +17,7 @@ WinGlass یک ابزار نگهداری و بهینه‌سازی ویندوز ب
 |---|---|
 | Backend | Rust |
 | Desktop shell | Tauri 2 |
-| Frontend | TypeScript + Vite |
+| Frontend | Svelte 5 + TypeScript + Vite (incremental migration) |
 | Installer | NSIS برای Windows x64 |
 | سیستم‌عامل هدف | Windows 10/11 x64 |
 | رابط کاربری | فارسی / انگلیسی، RTL / LTR |
@@ -52,7 +52,7 @@ WinGlass یک ابزار نگهداری و بهینه‌سازی ویندوز ب
 ### بازی و ظاهر برنامه
 - بررسی فقط‌خواندنی پوشهٔ بازی و تشخیص نام فایل‌های شناخته‌شدهٔ DLSS / FSR / XeSS
 - انتخاب فایل و پوشه با پنجرهٔ استاندارد ویندوز
-- پنج تم Algae، Void، Obsidian، Emerald و Blood Red
+- شش تم Algae، Void، Obsidian، Emerald، Blood Red و Fantasy؛ تم Fantasy از رابط پیکسلی گوتیک با تصاویر محلی استفاده می‌کند
 - انتخاب زبان فارسی یا انگلیسی
 - پخش اختیاری موسیقی محلی با کنترل صدا و توقف پخش
 - بدون پنجرهٔ کنسول برای اجرای فرمان‌های کمکی PowerShell و WinGet؛ خروجی و خطا در رابط برنامه نمایش داده می‌شوند

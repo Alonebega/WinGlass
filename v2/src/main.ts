@@ -5,7 +5,7 @@ import HomeHero from "./components/HomeHero.svelte";
 import "./style.css";
 
 type Lang = "en" | "fa";
-type Theme = "algae" | "void" | "obsidian" | "emerald" | "blood";
+type Theme = "algae" | "void" | "obsidian" | "emerald" | "blood" | "fantasy";
 type Snapshot = {
   computer?: string; os?: string; version?: string; build?: string; cpu?: string;
   gpu?: string[] | string; ramTotalBytes?: number; ramFreeBytes?: number;
@@ -40,9 +40,9 @@ const words = {
     notAvailable: "Not available", startupTitle: "Startup applications",
     startupHint: "Disable and restore supported current-user startup entries. System-wide entries stay read-only.", disableStartup: "Disable", restoreStartup: "Restore", disabledStartup: "Disabled by WinGlass", noDisabledStartup: "No startup entries have been disabled by WinGlass.", confirmDisableStartup: "Disable this startup entry for the current Windows user? Its exact registry value will be backed up for restore.", confirmRestoreStartup: "Restore this startup entry to the current user's Run list?",
     loadStartup: "Load startup list", noStartup: "No startup entries were returned.",
-    themes: "Glass themes", themesHint: "Choose the atmosphere used across WinGlass.",
+    themes: "App themes", themesHint: "Choose a visual style for every screen in WinGlass.",
     algae: "Algae", void: "Void", obsidian: "Obsidian", emerald: "Emerald",
-    blood: "Blood Red", language: "Language", resetIntro: "Show welcome screen again",
+    blood: "Blood Red", fantasy: "Fantasy", fantasyHint: "Dark gothic pixel art", language: "Language", resetIntro: "Show welcome screen again",
     reset: "Show intro", notReady: "This feature is being built for the next milestone.",
     drivers: "Drivers", vendorDriverTools: "Official graphics driver tools", openVendorDriverPage: "Open official page", vendorDriverHint: "For the newest GPU-specific package, use the hardware maker’s official updater. WinGlass never downloads drivers from third-party mirrors.", amdSupport: "AMD Software / Adrenalin", nvidiaSupport: "NVIDIA App", intelSupport: "Intel Driver & Support Assistant", noVendorGpu: "No supported GPU vendor was detected.", apps: "App updates", defender: "Microsoft Defender",
     volume: "Music volume", browseFile: "Browse file", browseFolder: "Browse folder", chooseGameFolder: "Choose game folder",
@@ -99,9 +99,9 @@ const words = {
     notAvailable: "در دسترس نیست", startupTitle: "برنامه‌های شروع ویندوز",
     startupHint: "ورودی‌های پشتیبانی‌شدهٔ حساب کاربر را می‌توانی غیرفعال و بعداً بازگردانی کنی؛ ورودی‌های سیستمی فقط نمایش داده می‌شوند.", disableStartup: "غیرفعال‌کردن", restoreStartup: "بازگردانی", disabledStartup: "غیرفعال‌شده توسط WinGlass", noDisabledStartup: "موردی توسط WinGlass غیرفعال نشده است.", confirmDisableStartup: "این ورودی شروع برای حساب فعلی ویندوز غیرفعال شود؟ مقدار دقیق رجیستری برای بازگردانی پشتیبان‌گیری می‌شود.", confirmRestoreStartup: "این ورودی دوباره به فهرست شروع حساب فعلی اضافه شود؟",
     loadStartup: "دریافت فهرست برنامه‌ها", noStartup: "موردی از برنامه‌های شروع دریافت نشد.",
-    themes: "تم‌های شیشه‌ای", themesHint: "حال‌وهوای دلخواه WinGlass را انتخاب کن.",
+    themes: "تم‌های برنامه", themesHint: "حال‌وهوای دلخواهت را برای تمام بخش‌های WinGlass انتخاب کن.",
     algae: "جلبک", void: "وید", obsidian: "آبسیدین", emerald: "زمردی",
-    blood: "قرمز خونین", language: "زبان", resetIntro: "نمایش دوباره صفحه شروع",
+    blood: "قرمز خونین", fantasy: "فانتزی", fantasyHint: "گوتیک پیکسلی تاریک", language: "زبان", resetIntro: "نمایش دوباره صفحه شروع",
     reset: "بازگشت به شروع", notReady: "این بخش در مرحله بعدی توسعه فعال می‌شود.",
     drivers: "درایورها", vendorDriverTools: "ابزارهای رسمی درایور کارت گرافیک", openVendorDriverPage: "بازکردن صفحه رسمی", vendorDriverHint: "برای دریافت جدیدترین بسته مخصوص GPU از ابزار رسمی سازنده استفاده کن. WinGlass درایورها را از سایت‌های واسطه نمی‌گیرد.", amdSupport: "AMD Software / Adrenalin", nvidiaSupport: "NVIDIA App", intelSupport: "Intel Driver & Support Assistant", noVendorGpu: "سازندهٔ کارت گرافیک پشتیبانی‌شده تشخیص داده نشد.", apps: "به‌روزرسانی برنامه‌ها", defender: "مایکروسافت دیفندر",
     volume: "صدای موسیقی", browseFile: "انتخاب فایل", browseFolder: "انتخاب پوشه", chooseGameFolder: "انتخاب پوشه بازی",
@@ -289,6 +289,10 @@ function themeCard(key: Theme, label: string, hint: string) {
   return '<button class="glass theme-card ' + (theme === key ? "selected" : "") + '" data-theme="' + key +
     '"><span class="theme-swatch ' + key + '"></span><strong>' + label + '</strong><small>' + hint + '</small></button>';
 }
+function themeMini(key: Theme, label: string) {
+  return '<button class="theme-mini ' + (theme === key ? "selected" : "") + '" data-theme="' + key +
+    '"><span class="theme-dot ' + key + '"></span><span>' + htmlEscape(label) + '</span></button>';
+}
 function renderPage() {
   const host = document.querySelector<HTMLElement>("#content");
   if (!host) return;
@@ -310,7 +314,10 @@ function renderPage() {
   const heading = '<div class="heading"><div><div class="eyebrow">WIN + FLOW</div><h1>' + title[0] +
     '</h1><p>' + title[1] + '</p></div>';
   if (page === "home") {
-    host.innerHTML = heading + '</div><div id="home-hero"></div>' +
+    host.innerHTML = heading + '</div><div class="home-theme-strip"><div class="theme-strip-heading"><strong>' + tr("themes") + '</strong><span>' + tr("themesHint") + '</span></div><div class="theme-strip-options">' +
+      themeMini("algae", tr("algae")) + themeMini("void", tr("void")) + themeMini("obsidian", tr("obsidian")) +
+      themeMini("emerald", tr("emerald")) + themeMini("blood", tr("blood")) + themeMini("fantasy", tr("fantasy")) +
+      '</div></div><div id="home-hero"></div>' +
       '<div class="section-title"><h2>' + tr("overview") + '</h2><span id="report-status">' + tr("loading") +
       '</span></div><div class="stats" id="stats">' + stat("CPU", "—", "◈") + stat("GPU", "—", "▱") +
       stat(tr("memory"), "—", "▤") + '</div><div class="lower-grid"><div class="glass panel"><h3>' +
@@ -380,7 +387,7 @@ function renderPage() {
     host.innerHTML = heading + '</div><div class="theme-grid">' +
       themeCard("algae", tr("algae"), "Seaweed green") + themeCard("void", tr("void"), "Deep violet") +
       themeCard("obsidian", tr("obsidian"), "Glass charcoal") + themeCard("emerald", tr("emerald"), "Forest green") +
-      themeCard("blood", tr("blood"), "Crimson red") + '</div><div class="glass panel feature-panel windows-appearance"><h2>' +
+      themeCard("blood", tr("blood"), "Crimson red") + themeCard("fantasy", tr("fantasy"), tr("fantasyHint")) + '</div><div class="glass panel feature-panel windows-appearance"><h2>' +
       tr("windowsAppearance") + '</h2><p>' + tr("windowsAppearanceHint") + '</p><div id="windows-appearance-status" class="status-block">' +
       tr("loading") + '</div><div class="action-row"><button class="primary" id="apply-windows-appearance">' +
       tr("applyAppearance") + '</button><button class="secondary" id="restore-windows-appearance">' +
@@ -404,6 +411,9 @@ function renderPage() {
   if (page === "home") {
     const target = host.querySelector<HTMLElement>("#home-hero");
     if (target) homeHeroInstance = mount(HomeHero, { target, props: { lang } });
+    host.querySelectorAll<HTMLButtonElement>("[data-theme]").forEach((button) => {
+      button.addEventListener("click", () => setTheme(button.dataset.theme as Theme));
+    });
   }
   document.querySelector("#refresh")?.addEventListener("click", () => void loadSystem());
   document.querySelector("#startup-refresh")?.addEventListener("click", () => void loadStartup());

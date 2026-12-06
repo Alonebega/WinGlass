@@ -27,7 +27,7 @@
 </script>
 
 <section class="home-hero" dir={lang === "fa" ? "rtl" : "ltr"} aria-label="WinGlass overview">
-  <img class="hero-photo" src="/images/mountain-sunset.webp" alt="" fetchpriority="high" />
+  <img class="hero-photo" src="/images/mountain-lake.webp" alt="" fetchpriority="high" />
   <div class="hero-shade"></div>
   <div class="hero-copy">
     <span class="hero-eyebrow"><i></i>{copy.eyebrow}</span>
