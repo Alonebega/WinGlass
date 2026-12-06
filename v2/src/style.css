@@ -368,3 +368,41 @@ nav { gap: 6px; }
 :root[data-theme="fantasy"] .home-ring{border-radius:50%;image-rendering:pixelated;background:conic-gradient(#efbd62 var(--value),#50323a 0)}
 :root[data-theme="fantasy"] .home-resource-model-icon,:root[data-theme="fantasy"] .home-action-icon,:root[data-theme="fantasy"] .home-side-icon{border-radius:3px;background:#2b1a24;border:1px solid rgba(239,189,98,.38)}
 :root[data-theme="fantasy"] .home-music-bar{background:#1b111a;border-color:rgba(217,166,91,.38)}
+
+
+/* WinGlass motion pack — restrained GPU-friendly UI animations */
+body{position:relative;isolation:isolate}
+body::before{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 24%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 30%),radial-gradient(ellipse at 82% 72%,rgba(94,135,210,.09),transparent 32%);opacity:.85;transform:translate3d(0,0,0);animation:wg-ambient 22s ease-in-out infinite alternate}
+.app-shell{animation:wg-screen-in .55s cubic-bezier(.2,.75,.25,1) both}
+.sidebar{animation:wg-slide-in .5s cubic-bezier(.2,.75,.25,1) both}
+.topbar{animation:wg-fade-in .55s ease both}
+.content>*{animation:wg-rise-in .48s cubic-bezier(.2,.75,.25,1) both}
+.content>*:nth-child(2){animation-delay:.045s}
+.content>*:nth-child(3){animation-delay:.09s}
+.content>*:nth-child(4){animation-delay:.135s}
+.content>*:nth-child(5){animation-delay:.18s}
+.content>*:nth-child(n+6){animation-delay:.21s}
+.glass,.panel,.stat,.cleanup-card,.theme-card,.feature-panel{transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease,background-color .24s ease}
+.panel:hover,.stat:hover,.cleanup-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 42%,var(--border));box-shadow:0 15px 34px rgba(0,0,0,.2),0 0 24px var(--glow)}
+.nav-item{transition:color .2s ease,background .2s ease,border-color .2s ease,transform .2s ease}
+.nav-item:hover{transform:translateX(3px)}
+.primary,.secondary,.text-button,.theme-card,.language-choice{position:relative;overflow:hidden}
+.primary::after,.secondary::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.16) 48%,transparent 68%);transform:translateX(-130%);transition:transform .65s ease}
+.primary:hover::after,.secondary:hover::after{transform:translateX(130%)}
+.primary:active,.secondary:active,.nav-item:active{transform:scale(.975)}
+.hero-mark{animation:wg-mark-float 6s ease-in-out infinite}
+.mark{animation:wg-mark-glow 4.5s ease-in-out infinite alternate}
+.meter i{transform-origin:left;animation:wg-meter-in .9s cubic-bezier(.2,.75,.25,1) both}
+.placeholder-icon{animation:wg-icon-breathe 4s ease-in-out infinite}
+.theme-swatch{transition:transform .35s ease,filter .35s ease}
+.theme-card:hover .theme-swatch{transform:scale(1.035);filter:saturate(1.18)}
+@keyframes wg-ambient{0%{transform:translate3d(-1.5%,0,0) scale(.98)}100%{transform:translate3d(1.5%,1.2%,0) scale(1.04)}}
+@keyframes wg-screen-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes wg-slide-in{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes wg-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes wg-rise-in{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+@keyframes wg-mark-float{0%,100%{translate:0 0;rotate:8deg}50%{translate:0 -7px;rotate:4deg}}
+@keyframes wg-mark-glow{from{box-shadow:0 8px 26px var(--glow)}to{box-shadow:0 8px 34px var(--glow),0 0 18px var(--glow)}}
+@keyframes wg-meter-in{from{transform:scaleX(.05);opacity:.55}to{transform:scaleX(1);opacity:1}}
+@keyframes wg-icon-breathe{0%,100%{transform:translateY(0);box-shadow:0 0 0 transparent}50%{transform:translateY(-4px);box-shadow:0 8px 26px var(--glow)}}
+@media(prefers-reduced-motion:reduce){body::before,.app-shell,.sidebar,.topbar,.content>*,.hero-mark,.mark,.meter i,.placeholder-icon{animation:none!important}.panel,.stat,.cleanup-card,.theme-card,.nav-item,.primary,.secondary{transition:none!important}}
