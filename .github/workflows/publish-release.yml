@@ -1,0 +1,87 @@
+name: Publish WinGlass 2.0 Beta 1
+
+on:
+  push:
+    branches:
+      - v2-clean-rebuild
+    paths:
+      - ".github/workflows/publish-release.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v4
+
+      - name: Download the validated Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: WinGlass-V2-Setup-x64
+          run-id: 47532971369
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: dist/downloaded
+
+      - name: Verify and package release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/release
+
+          mapfile -t installers < <(find dist/downloaded -type f -iname '*.exe')
+          if [ "${#installers[@]}" -ne 1 ]; then
+            echo "Expected exactly one validated Windows Setup.exe, found ${#installers[@]}."
+            exit 1
+          fi
+
+          installer="${installers[0]}"
+          size="$(stat -c '%s' "$installer")"
+          if [ "$size" -lt 104857600 ]; then
+            echo "The installer is unexpectedly small: $size bytes."
+            exit 1
+          fi
+
+          cp "$installer" dist/release/WinGlass-v2.0.0-beta.1-Setup-x64.exe
+          git archive --format=zip --output=dist/release/WinGlass-v2.0.0-beta.1-Source.zip HEAD README.md v2 .github/workflows/winglass-v2.yml .github/workflows/publish-release.yml
+
+          cd dist/release
+          sha256sum WinGlass-v2.0.0-beta.1-Setup-x64.exe WinGlass-v2.0.0-beta.1-Source.zip > SHA256SUMS.txt
+          ls -lh
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.0-beta.1
+          name: WinGlass 2.0 Beta 1
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          draft: false
+          files: |
+            dist/release/WinGlass-v2.0.0-beta.1-Setup-x64.exe
+            dist/release/WinGlass-v2.0.0-beta.1-Source.zip
+            dist/release/SHA256SUMS.txt
+          body: |
+            ## WinGlass 2.0 Beta 1
+
+            Rust + Tauri 2 rebuild for Windows x64.
+
+            ### Release contents
+            - Windows x64 NSIS Setup with offline WebView2 runtime
+            - Source archive for this release
+            - SHA-256 checksums
+
+            ### Validation already completed on the exact application code
+            - Rust unit tests passed
+            - Exactly one offline Setup.exe was produced and size-checked
+            - Silent installation completed on a GitHub-hosted Windows runner
+            - The application launched into its dashboard
+            - The smoke test read actual Windows, CPU and local-drive information
+
+            The binary is the validated installer artifact from workflow run 47532971369. The changes after that run updated documentation and release automation only; application source files are unchanged.
+
+            ### Beta limitations
+            Not every system-changing operation has full end-to-end coverage across different Windows versions and hardware. Driver installation, Defender scanning, WinGet updates, reversible settings, cleanup and vendor-specific GPU update paths require additional device-matrix testing. See the included README files for details.
