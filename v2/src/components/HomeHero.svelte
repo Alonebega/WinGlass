@@ -12,7 +12,7 @@
           refresh: "به‌روزرسانی گزارش",
           safe: "تغییرات قابل‌بازگشت",
           local: "پردازش محلی",
-          themes: "۵ تم اختصاصی"
+          themes: "۶ تم، از جمله فانتزی"
         }
       : {
           eyebrow: "WIN + FLOW  /  CONTROL CENTER",
@@ -21,7 +21,7 @@
           refresh: "Refresh system report",
           safe: "Undo-first changes",
           local: "Local-first",
-          themes: "Five visual themes"
+          themes: "Six themes, including Fantasy"
         }
   );
 </script>
