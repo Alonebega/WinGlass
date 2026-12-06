@@ -34,7 +34,7 @@ const words = {
     home: "Overview", system: "My system", startup: "Startup apps", optimize: "Optimize",
     gaming: "Gaming", cleaner: "Cleanup", security: "Security", settings: "Appearance",
     welcome: "Welcome back", subtitle: "Your Windows, at a glance.",
-    refresh: "Refresh report", overview: "System overview", processor: "Processor",
+    refresh: "Refresh report", overview: "System overview", resources: "System status", quickActions: "Quick performance", quickTools: "Tools and shortcuts", nowPlaying: "Now playing", processor: "Processor",
     graphics: "Graphics", memory: "Memory", storage: "Storage", drives: "Drives",
     free: "free", loading: "Reading system information…", updated: "Inventory updated",
     notAvailable: "Not available", startupTitle: "Startup applications",
@@ -93,8 +93,8 @@ const words = {
     home: "نمای کلی", system: "مشخصات سیستم", startup: "برنامه‌های شروع ویندوز",
     optimize: "بهینه‌سازی", gaming: "گیمینگ", cleaner: "پاک‌سازی", security: "امنیت",
     settings: "ظاهر برنامه", welcome: "خوش آمدی", subtitle: "نگاهی سریع به وضعیت ویندوزت.",
-    refresh: "به‌روزرسانی گزارش", overview: "نمای کلی سیستم", processor: "پردازنده",
-    graphics: "کارت گرافیک", memory: "حافظه RAM", storage: "درایوها", drives: "درایوها",
+    refresh: "به‌روزرسانی گزارش", overview: "نمای کلی سیستم", resources: "وضعیت منابع سیستم", quickActions: "عملکرد سریع", quickTools: "ابزارها و میان‌برها", nowPlaying: "در حال پخش", processor: "پردازنده",
+    graphics: "کارت گرافیک", memory: "حافظه RAM", storage: "فضای ذخیره‌سازی", drives: "درایوها",
     free: "خالی", loading: "در حال خواندن اطلاعات سیستم…", updated: "اطلاعات سیستم به‌روز شد",
     notAvailable: "در دسترس نیست", startupTitle: "برنامه‌های شروع ویندوز",
     startupHint: "ورودی‌های پشتیبانی‌شدهٔ حساب کاربر را می‌توانی غیرفعال و بعداً بازگردانی کنی؛ ورودی‌های سیستمی فقط نمایش داده می‌شوند.", disableStartup: "غیرفعال‌کردن", restoreStartup: "بازگردانی", disabledStartup: "غیرفعال‌شده توسط WinGlass", noDisabledStartup: "موردی توسط WinGlass غیرفعال نشده است.", confirmDisableStartup: "این ورودی شروع برای حساب فعلی ویندوز غیرفعال شود؟ مقدار دقیق رجیستری برای بازگردانی پشتیبان‌گیری می‌شود.", confirmRestoreStartup: "این ورودی دوباره به فهرست شروع حساب فعلی اضافه شود؟",
@@ -293,6 +293,26 @@ function themeMini(key: Theme, label: string) {
   return '<button class="theme-mini ' + (theme === key ? "selected" : "") + '" data-theme="' + key +
     '"><span class="theme-dot ' + key + '"></span><span>' + htmlEscape(label) + '</span></button>';
 }
+
+function homeAction(pageKey: string, label: string, hint: string, glyph: string) {
+  return '<button type="button" class="home-action" data-home-page="' + pageKey +
+    '"><span class="home-action-icon">' + glyph + '</span><span class="home-action-copy"><b>' + htmlEscape(label) +
+    '</b><small>' + htmlEscape(hint) + '</small></span><i>›</i></button>';
+}
+function homeSideCard(pageKey: string, label: string, hint: string, glyph: string) {
+  return '<button type="button" class="glass home-side-card" data-home-page="' + pageKey +
+    '"><span class="home-side-icon">' + glyph + '</span><span class="home-side-copy"><b>' + htmlEscape(label) +
+    '</b><small>' + htmlEscape(hint) + '</small></span><i>↗</i></button>';
+}
+function homeRing(label: string, percent: number, detail: string) {
+  const safe = Math.min(100, Math.max(0, Math.round(percent)));
+  return '<article class="home-resource-card"><div class="home-ring" style="--value:' + safe + '"><span>' + safe +
+    '%</span></div><b>' + htmlEscape(label) + '</b><small>' + htmlEscape(detail) + '</small></article>';
+}
+function homeResourceInfo(label: string, value: string, glyph: string) {
+  return '<article class="home-resource-card model"><span class="home-resource-model-icon">' + glyph + '</span><b>' +
+    htmlEscape(label) + '</b><small title="' + htmlEscape(value) + '">' + htmlEscape(value) + '</small></article>';
+}
 function renderPage() {
   const host = document.querySelector<HTMLElement>("#content");
   if (!host) return;
@@ -318,11 +338,23 @@ function renderPage() {
       themeMini("algae", tr("algae")) + themeMini("void", tr("void")) + themeMini("obsidian", tr("obsidian")) +
       themeMini("emerald", tr("emerald")) + themeMini("blood", tr("blood")) + themeMini("fantasy", tr("fantasy")) +
       '</div></div><div id="home-hero"></div>' +
-      '<div class="section-title"><h2>' + tr("overview") + '</h2><span id="report-status">' + tr("loading") +
-      '</span></div><div class="stats" id="stats">' + stat("CPU", "—", "◈") + stat("GPU", "—", "▱") +
-      stat(tr("memory"), "—", "▤") + '</div><div class="lower-grid"><div class="glass panel"><h3>' +
-      tr("storage") + '</h3><div id="drives">' + tr("loading") + '</div></div><div class="glass panel"><h3>' +
-      tr("safety") + '</h3><p>' + tr("safetyHint") + '</p><div class="pill-row"><span>✓ Defender stays on</span><span>✓ Undo-first</span></div></div></div>';
+      '<div class="section-title home-section-title"><h2>' + tr("overview") + '</h2><span id="report-status">' + tr("loading") + '</span></div>' +
+      '<div class="stats home-hardware-strip" id="stats">' + stat(tr("windows"), "—", "▦") + stat(tr("processor"), "—", "◈") +
+      stat(tr("graphics"), "—", "▱") + stat(tr("memory"), "—", "▤") + stat(tr("storage"), "—", "▣") + '</div>' +
+      '<div class="home-dashboard-grid"><div class="home-main-column"><div class="home-workspace-row">' +
+      '<section class="glass panel home-resources-panel"><div class="section-title"><h3>' + tr("resources") + '</h3><span>' + tr("updated") + '</span></div><div id="system-resources" class="home-resources-grid">' + tr("loading") + '</div></section>' +
+      '<section class="glass panel home-quick-panel"><div class="section-title"><h3>' + tr("quickActions") + '</h3></div><div class="home-action-grid">' +
+      homeAction("optimize", tr("gameMode"), tr("gameModeHint"), "◈") + homeAction("gaming", tr("gaming"), tr("gamingHint"), "♙") +
+      homeAction("cleaner", tr("cleaner"), tr("cleanupHint"), "▥") + homeAction("startup", tr("startup"), tr("startupHint"), "↗") + '</div></section></div>' +
+      '<section class="glass panel home-feature-panel"><div class="section-title"><h3>' + tr("quickTools") + '</h3></div><div class="home-feature-grid">' +
+      homeAction("drivers", tr("drivers"), tr("driversHint"), "⇩") + homeAction("apps", tr("apps"), tr("appsHint"), "▣") +
+      homeAction("security", tr("security"), tr("defenderHint"), "⬡") + homeAction("settings", tr("settings"), tr("themesHint"), "⚙") +
+      homeAction("system", tr("system"), tr("overview"), "⌘") + homeAction("startup", tr("startup"), tr("startupHint"), "↗") + '</div></section></div>' +
+      '<aside class="home-side-column">' + homeSideCard("security", tr("security"), tr("defenderHint"), "⬡") +
+      homeSideCard("drivers", tr("drivers"), tr("driversHint"), "⇩") + homeSideCard("apps", tr("apps"), tr("appsHint"), "▣") +
+      '<section class="glass panel home-storage-panel"><h3>' + tr("drives") + '</h3><div id="drives">' + tr("loading") + '</div></section></aside></div>' +
+      '<div class="glass home-music-bar"><div class="home-music-info"><span>♫</span><div><small>' + tr("nowPlaying") + '</small><strong id="home-track-name">' + htmlEscape(audioName || tr("noTrack")) + '</strong></div></div>' +
+      (audioUrl ? '<button type="button" class="secondary" id="home-music-toggle">Ⅱ / ▶</button>' : '<span class="read-tag">' + tr("chooseTrack") + '</span>') + '</div>';
   } else if (page === "system") {
     host.innerHTML = heading + '<button class="primary" id="refresh">' + tr("refresh") + ' ↻</button></div><div id="system-detail" class="glass panel detail">' + tr("loading") + '</div>';
   } else if (page === "startup") {
@@ -400,6 +432,16 @@ function renderPage() {
     host.querySelectorAll<HTMLButtonElement>("[data-theme]").forEach((button) => {
       button.addEventListener("click", () => setTheme(button.dataset.theme as Theme));
     });
+    host.querySelectorAll<HTMLButtonElement>("[data-home-page]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const targetPage = Array.from(app.querySelectorAll<HTMLButtonElement>("[data-page]")).find((item) => item.dataset.page === button.dataset.homePage);
+        targetPage?.click();
+      });
+    });
+    host.querySelector("#home-music-toggle")?.addEventListener("click", () => {
+      if (!player) return;
+      if (player.paused) player.play().catch(() => undefined); else player.pause();
+    });
     document.querySelector("#language-setting")?.addEventListener("click", () => {
       setLang(lang === "en" ? "fa" : "en"); renderDashboard();
     });
@@ -459,16 +501,26 @@ async function loadSystem() {
 }
 function updateHome() {
   if (!snapshot) return;
+  const gpu = Array.isArray(snapshot.gpu) ? snapshot.gpu.join(", ") : (snapshot.gpu || tr("notAvailable"));
+  const drives = snapshot.drives || [];
+  const ramTotal = snapshot.ramTotalBytes || 0;
+  const ramUsed = Math.max(0, ramTotal - (snapshot.ramFreeBytes || 0));
+  let diskTotal = 0, diskFree = 0;
+  drives.forEach((drive) => { diskTotal += drive.totalBytes || 0; diskFree += drive.freeBytes || 0; });
+  const diskUsed = Math.max(0, diskTotal - diskFree);
+  const ramPercent = ramTotal > 0 ? ramUsed * 100 / ramTotal : 0;
+  const diskPercent = diskTotal > 0 ? diskUsed * 100 / diskTotal : 0;
   const stats = document.querySelector<HTMLElement>("#stats");
-  if (stats) {
-    const gpu = Array.isArray(snapshot.gpu) ? snapshot.gpu.join(", ") : (snapshot.gpu || tr("notAvailable"));
-    stats.innerHTML = stat(tr("processor"), snapshot.cpu || "—", "◈") +
-      stat(tr("graphics"), gpu, "▱") +
-      stat(tr("memory"), bytes((snapshot.ramTotalBytes || 0) - (snapshot.ramFreeBytes || 0)) +
-      " / " + bytes(snapshot.ramTotalBytes), "▤");
-  }
+  if (stats) stats.innerHTML = stat(tr("windows"), (snapshot.os || "—") + (snapshot.version ? " · " + snapshot.version : ""), "▦") +
+    stat(tr("processor"), snapshot.cpu || "—", "◈") + stat(tr("graphics"), gpu, "▱") +
+    stat(tr("memory"), bytes(ramTotal), "▤") + stat(tr("storage"), bytes(diskTotal), "▣");
+  const resources = document.querySelector<HTMLElement>("#system-resources");
+  if (resources) resources.innerHTML = homeRing(tr("memory"), ramPercent, bytes(ramUsed) + " / " + bytes(ramTotal)) +
+    homeRing(tr("storage"), diskPercent, bytes(diskUsed) + " / " + bytes(diskTotal)) +
+    homeResourceInfo(tr("processor"), snapshot.cpu || tr("notAvailable"), "◈") +
+    homeResourceInfo(tr("graphics"), gpu, "▱");
   const driveHost = document.querySelector<HTMLElement>("#drives");
-  if (driveHost) driveHost.innerHTML = (snapshot.drives || []).map((drive) => {
+  if (driveHost) driveHost.innerHTML = drives.map((drive) => {
     const usedPercent = drive.totalBytes ? Math.round((drive.totalBytes - drive.freeBytes) * 100 / drive.totalBytes) : 0;
     return '<div class="drive-row"><div><b>' + htmlEscape(drive.name) + '</b><span>' +
       bytes(drive.freeBytes) + ' ' + tr("free") + '</span></div><div class="meter"><i style="width:' +
