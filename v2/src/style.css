@@ -331,7 +331,7 @@ nav { gap: 6px; }
 .home-resource-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:145px;padding:9px 5px;border:1px solid var(--border);border-radius:13px;background:rgba(255,255,255,.018);text-align:center}
 .home-resource-card>b{font-size:10px;color:var(--text);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-resource-card>small{font-size:8px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.home-ring{--value:0;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--accent) calc(var(--value)*1%),rgba(255,255,255,.09) 0)}
+.home-ring{--value:0;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--accent) var(--value),rgba(255,255,255,.09) 0)}
 .home-ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--glass2);border:1px solid var(--border)}
 .home-ring span{position:relative;z-index:1;font-size:13px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
 .home-resource-card.model{justify-content:center}
@@ -365,6 +365,6 @@ nav { gap: 6px; }
 @media(max-width:900px){.home-workspace-row{grid-template-columns:1fr}.home-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-hardware-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.home-hardware-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.home-resources-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-side-column{grid-template-columns:1fr}.home-storage-panel{grid-column:auto}.home-action-grid,.home-feature-grid{grid-template-columns:1fr 1fr}.home-music-bar{align-items:flex-start}.home-music-info strong{max-width:55vw}}
 :root[data-theme="fantasy"] .home-hardware-strip .stat,:root[data-theme="fantasy"] .home-resource-card,:root[data-theme="fantasy"] .home-action,:root[data-theme="fantasy"] .home-side-card,:root[data-theme="fantasy"] .home-music-bar{border-radius:4px!important;border-width:2px;background:#1a111a;box-shadow:0 3px 0 #09060b}
-:root[data-theme="fantasy"] .home-ring{border-radius:50%;image-rendering:pixelated;background:conic-gradient(#efbd62 calc(var(--value)*1%),#50323a 0)}
+:root[data-theme="fantasy"] .home-ring{border-radius:50%;image-rendering:pixelated;background:conic-gradient(#efbd62 var(--value),#50323a 0)}
 :root[data-theme="fantasy"] .home-resource-model-icon,:root[data-theme="fantasy"] .home-action-icon,:root[data-theme="fantasy"] .home-side-icon{border-radius:3px;background:#2b1a24;border:1px solid rgba(239,189,98,.38)}
 :root[data-theme="fantasy"] .home-music-bar{background:#1b111a;border-color:rgba(217,166,91,.38)}

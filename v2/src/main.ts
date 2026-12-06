@@ -306,7 +306,7 @@ function homeSideCard(pageKey: string, label: string, hint: string, glyph: strin
 }
 function homeRing(label: string, percent: number, detail: string) {
   const safe = Math.min(100, Math.max(0, Math.round(percent)));
-  return '<article class="home-resource-card"><div class="home-ring" style="--value:' + safe + '"><span>' + safe +
+  return '<article class="home-resource-card"><div class="home-ring" style="--value:' + safe + '%"><span>' + safe +
     '%</span></div><b>' + htmlEscape(label) + '</b><small>' + htmlEscape(detail) + '</small></article>';
 }
 function homeResourceInfo(label: string, value: string, glyph: string) {
